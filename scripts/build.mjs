@@ -16,6 +16,14 @@ const base = (lang) => (lang === "ko" ? "/" : `/${lang}/`);
 const canonical = (lang) => `${site.origin}${base(lang)}`;
 const otherLang = (lang) => LANGS.find((l) => l !== lang);
 
+const sharedHead = `  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0CCCCC">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/favicon.png">
+  <link rel="stylesheet" href="/style.css">`;
+
 const listed = projects
   .filter((p) => p.listed)
   .sort((a, b) => Number(a.status === "archived") - Number(b.status === "archived"));
@@ -23,16 +31,13 @@ const listed = projects
 function projectRow(project, lang, t) {
   const name = lang === "en" && project.nameEn ? project.nameEn : project.name;
   const links = [];
-  const githubRepo = project.repo?.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/i);
-  const updateRepo = project.visibility === "public" && project.status !== "archived" && githubRepo
-    ? `${encodeURIComponent(githubRepo[1])}/${encodeURIComponent(githubRepo[2])}` : "";
   if (project.url) links.push(`<li><a href="${esc(project.url)}" rel="noopener">${esc(t.open)} ↗</a></li>`);
   if (project.repo) links.push(`<li><a href="${esc(project.repo)}" rel="noopener">${esc(t.repo)} ↗</a></li>`);
   return `        <li class="project" data-category="${project.category}" data-archived="${project.status === "archived"}">
           <div>
             <h2 class="p-name">${esc(name)}</h2>
             <p class="p-tags"><span class="category-tag">${esc(t.categories[project.category])}</span>${project.status === "archived" ? ` <span class="archive-tag">${esc(t.archivedTag)}</span>` : ""}</p>
-${updateRepo ? `            <p class="p-updated" data-github-repo="${esc(updateRepo)}" hidden><span>${esc(t.lastUpdated)}</span> <time></time></p>\n` : ""}          </div>
+          </div>
           <p class="p-sum">${esc(project.summary[lang])}</p>
 ${links.length ? `          <ul class="p-links">${links.join("")}</ul>\n` : ""}
         </li>`;
@@ -56,12 +61,9 @@ function page(lang) {
   return `<!doctype html>
 <html lang="${t.htmlLang}">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+${sharedHead}
   <title>${esc(t.metaTitle)}</title>
   <meta name="description" content="${esc(t.metaDescription)}">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0CCCCC">
   <link rel="canonical" href="${canonical(lang)}">
 ${LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${canonical(l)}">`).join("\n")}
   <link rel="alternate" hreflang="x-default" href="${canonical("ko")}">
@@ -74,11 +76,7 @@ ${LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${canonical(l)
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${esc(t.siteName)}">
-  <link rel="icon" href="/favicon.png" type="image/png">
-  <link rel="apple-touch-icon" href="/favicon.png">
-  <link rel="stylesheet" href="/style.css">
   <script src="/filter.js" defer></script>
-  <script src="/updates.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">${esc(t.skip)}</a>
@@ -97,7 +95,7 @@ ${LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${canonical(l)
         </figure>
       </section>
 
-      <section class="projects" aria-label="${esc(t.projectsLabel)}">
+      <section class="projects" data-project-list aria-label="${esc(t.projectsLabel)}">
         <p class="count"><span>${esc(fill(t.summary, { total: listed.length }))}</span>${archived ? ` <small>${esc(fill(t.archiveSummary, { archived }))}</small>` : ""}</p>
         <ul class="filters" aria-label="${esc(t.filterLabel)}" hidden>
         ${filters}
@@ -150,14 +148,9 @@ function notFound() {
   return `<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+${sharedHead}
   <meta name="robots" content="noindex">
   <title>404 · ${esc(messages.ko.siteName)}</title>
-  <meta name="theme-color" content="#0CCCCC">
-  <link rel="icon" href="/favicon.png" type="image/png">
-  <link rel="apple-touch-icon" href="/favicon.png">
-  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div class="shell">

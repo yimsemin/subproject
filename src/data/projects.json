@@ -192,6 +192,44 @@
     }
   },
   {
+    "id": "dupimgfolder",
+    "name": "dupimgfolder",
+    "category": "utility",
+    "status": "available",
+    "visibility": "private",
+    "listed": true,
+    "summary": {
+      "ko": "비슷한 이미지가 담긴 폴더를 찾아 나란히 비교하고, 어느 폴더를 남길지 결정하도록 돕는 Windows 도구입니다. 이미지는 내 컴퓨터에서 처리합니다.",
+      "en": "A Windows tool that finds folders containing similar images and compares them side by side so you can decide which to keep. Images are processed locally."
+    }
+  },
+  {
+    "id": "spirelab",
+    "name": "SpireLab",
+    "category": "hobby",
+    "status": "available",
+    "visibility": "private",
+    "listed": true,
+    "summary": {
+      "ko": "슬레이 더 스파이어 2의 새 캐릭터를 설계할 때 카드 사용 조건과 한 턴 안에 반복되는 조합을 브라우저에서 점검합니다.",
+      "en": "Checks card play requirements and combos that can repeat in a single turn when designing a new Slay the Spire 2 character."
+    }
+  },
+  {
+    "id": "gitbook-library-cleaner",
+    "name": "GitBook 미사용 이미지 정리",
+    "nameEn": "GitBook Library Cleaner",
+    "category": "utility",
+    "status": "available",
+    "visibility": "public",
+    "listed": true,
+    "repo": "https://github.com/yimsemin/gitbook-library-cleaner",
+    "summary": {
+      "ko": "GitBook 라이브러리에서 미사용 이미지 후보를 찾아 개수와 용량을 보여 줍니다. 승인한 이미지는 변경 요청에서 삭제할 수 있습니다.",
+      "en": "Finds potentially unused images in a GitBook library and reports their count and size. Approved images can be removed in a change request."
+    }
+  },
+  {
     "id": "kakaotalk-archive",
     "name": "KakaoTalk Archive",
     "category": "utility",

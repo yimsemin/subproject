@@ -1,9 +1,9 @@
-(function () {
-  var bar = document.querySelector(".filters");
-  var rows = Array.prototype.slice.call(document.querySelectorAll(".project"));
+document.querySelectorAll("[data-project-list]").forEach(function (section) {
+  var bar = section.querySelector(".filters");
+  var rows = section.querySelectorAll(".project");
   if (!bar || !rows.length) return;
 
-  var buttons = Array.prototype.slice.call(bar.querySelectorAll("button"));
+  var buttons = bar.querySelectorAll("button[data-filter]");
 
   function apply(filter) {
     rows.forEach(function (row) {
@@ -25,4 +25,4 @@
 
   bar.hidden = false;
   apply("all");
-})();
+});
