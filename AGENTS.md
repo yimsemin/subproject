@@ -34,12 +34,12 @@
 ## 브랜치 운영
 
 - Cloudflare Pages 미리보기용으로 `develop`을 유지한다. 작업 브랜치는 최신 `develop`에서 만들고 `develop`에 squash 병합한다.
-- 프로덕션은 `develop` → `main` 릴리스 PR을 merge commit으로 병합해 갱신한다. `develop`을 거치지 않은 변경이 `main`에 생긴 경우에만 `main` → `develop` PR을 만든다.
+- 프로덕션은 `develop` → `main` PR을 merge commit으로 병합해 갱신한다. `develop`을 거치지 않은 변경이 `main`에 생긴 경우에만 `main` → `develop` PR을 만든다.
 - 버전으로 배포본을 식별한다. 변경 이력의 원본은 [CHANGELOG.md](CHANGELOG.md)다.
 
 <!-- ysm:commit-lang=en -->
 
-<!-- ysm-baseline:start rev=2152269086 -->
+<!-- ysm-baseline:start rev=3530293322 -->
 ## 공통 작업 규칙
 
 이 구역은 공통 규칙을 적용할 때 자동 갱신된다. 이 구역과 관리 파일(`.githooks/`의 `commit-msg`·`pre-commit`·`pre-push`, PR 템플릿)의 변경·점검은 [출처 저장소](https://github.com/yimsemin/ysm-skills)에 요청한다. 프로젝트 고유 규칙은 마커 밖에 쓴다. `develop`·UI·사용자 문구·로컬 서버가 있으면 출처의 [조건부 규칙](https://github.com/yimsemin/ysm-skills/blob/main/baseline/conditional-rules.md) 중 필요한 내용을 마커 밖에 둔다. 충돌하면 공통 규칙을 우선하되, 프로젝트 규칙에 분명한 이점이 있으면 유지하고 애매하면 사용자에게 묻는다. Git 예외는 이 구역에 정한 선언에 한정한다. 소통·판단·검증은 전역 지침을 따른다. 스킬은 설치되어 있으면 쓰고, 없으면 이 규칙을 따른다. 스킬 절차를 프로젝트 문서에 복사하지 않는다.
@@ -65,7 +65,7 @@
 - 제목은 `<type>(<선택 scope>): <요약>`, 72자 이내로 쓰고 마침표로 끝내지 않는다. 허용 type은 `.githooks/commit-msg`를 따른다. 호환을 깨는 변경은 콜론 앞에 `!`를 붙인다. 필요한 이유는 커밋 본문에 쓴다. GitHub 병합에는 로컬 훅이 실행되지 않으므로 PR 제목에도 같은 기준을 확인한다.
 - PR 본문은 `.github/pull_request_template.md`를 따르고 생성 후 확인한다. 커밋 메시지와 PR 본문에서 AI 생성 표식과 co-author 트레일러를 뺀다.
 - 버전은 설치·다운로드·재현·배포에 구분이 필요할 때만 쓰고, 아니면 태그·CHANGELOG·GitHub Release를 두지 않는다. 쓰는 프로젝트는 변경 이력의 원본(`CHANGELOG.md` 또는 Release 본문)을 프로젝트 구역에 정한다. `CHANGELOG.md`면 사용자가 알아야 할 변경을 그 PR(직행이면 커밋)에서 `[Unreleased]`에 적는다.
-- 버전 변경과 릴리스는 사용자가 요청할 때만 하고 버전·변경 이력·annotated 태그(기존 형식, 없으면 `vX.Y.Z`)·GitHub Release를 함께 반영한다(`release-project`).
+- `main` 병합만으로는 릴리스가 아니다. 버전 변경과 릴리스는 사용자가 요청할 때만 하고 버전·변경 이력·annotated 태그(기존 형식, 없으면 `vX.Y.Z`)·GitHub Release를 함께 반영한다(`release-project`).
 
 ### 안전
 
