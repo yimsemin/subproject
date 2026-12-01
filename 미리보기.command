@@ -11,7 +11,7 @@ fi
 
 # 이미 켜진 미리보기가 있으면 새로 띄우지 않고 기존 주소를 연다.
 for port in $(seq 4173 4183); do
-  if curl -fs --max-time 1 "http://127.0.0.1:$port/" 2>/dev/null | grep -q "<title>subProject"; then
+  if curl -sI --max-time 1 "http://127.0.0.1:$port/" 2>/dev/null | grep -qi '^X-SubProject-Preview: 1[[:space:]]*$'; then
     echo "이미 켜진 미리보기가 있습니다: http://127.0.0.1:$port/"
     open "http://127.0.0.1:$port/"
     sleep 2
