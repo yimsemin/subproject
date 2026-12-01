@@ -18,8 +18,7 @@ const otherLang = (lang) => LANGS.find((l) => l !== lang);
 
 const listed = projects
   .filter((p) => p.listed)
-  .map((p, index) => ({ ...p, index }))
-  .sort((a, b) => Number(a.status === "archived") - Number(b.status === "archived") || a.index - b.index);
+  .sort((a, b) => Number(a.status === "archived") - Number(b.status === "archived"));
 
 function projectRow(project, lang, t) {
   const name = lang === "en" && project.nameEn ? project.nameEn : project.name;

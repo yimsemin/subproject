@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { createReadStream, watch } from "node:fs";
+import { watch } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, isAbsolute, join, relative, sep } from "node:path";
@@ -23,6 +23,7 @@ const types = {
 };
 
 const server = createServer(async (req, res) => {
+  res.setHeader("X-SubProject-Preview", "1");
   let path;
   try {
     path = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -42,22 +43,24 @@ const server = createServer(async (req, res) => {
   }
   try {
     if ((await stat(file)).isDirectory()) file = join(file, "index.html");
-    await stat(file);
-  } catch {
-    return send(res, 404, join(root, "404.html"));
+    await send(res, 200, file);
+  } catch (error) {
+    if (error.code !== "ENOENT" && error.code !== "ENOTDIR") return res.writeHead(500).end();
+    try {
+      await send(res, 404, join(root, "404.html"));
+    } catch {
+      res.writeHead(404).end();
+    }
   }
-  send(res, 200, file);
 });
 
 async function send(res, status, file) {
   const type = types[extname(file)] || "application/octet-stream";
-  if (!live || type !== types[".html"]) {
-    res.writeHead(status, { "Content-Type": type });
-    return createReadStream(file).pipe(res);
-  }
-  const html = (await readFile(file, "utf8")).replace("</body>", `${reloadTag}</body>`);
+  const content = await readFile(file);
   res.writeHead(status, { "Content-Type": type });
-  res.end(html);
+  res.end(live && type === types[".html"]
+    ? content.toString("utf8").replace("</body>", `${reloadTag}</body>`)
+    : content);
 }
 
 // --watch: 소스가 바뀌면 다시 빌드하고 열린 탭을 새로고침한다(미리보기 전용, dist에는 넣지 않는다).
@@ -67,7 +70,7 @@ let pending = false;
 function rebuild() {
   if (building) return void (pending = true);
   building = true;
-  execFile(process.execPath, [fileURLToPath(new URL("./build.mjs", import.meta.url))], (error, stdout, stderr) => {
+  execFile(process.execPath, [fileURLToPath(new URL("./build.mjs", import.meta.url))], (error, _stdout, stderr) => {
     building = false;
     if (error) console.error(`빌드 실패:\n${stderr || error.message}`);
     else for (const client of clients) client.write("data: reload\n\n");

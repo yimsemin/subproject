@@ -4,7 +4,7 @@ title subProject 미리보기 (이 창을 닫으면 꺼집니다)
 cd /d "%~dp0"
 where node >nul 2>nul || (echo Node.js가 필요합니다. https://nodejs.org 에서 설치한 뒤 다시 실행하세요. & pause & exit /b 1)
 for /l %%p in (4173,1,4183) do (
-  curl -fs --max-time 1 http://127.0.0.1:%%p/ 2>nul | findstr /c:"<title>subProject" >nul && (
+  curl -sI --max-time 1 http://127.0.0.1:%%p/ 2>nul | findstr /i /r /c:"^X-SubProject-Preview: 1$" >nul && (
     echo 이미 켜진 미리보기가 있습니다: http://127.0.0.1:%%p/
     start "" http://127.0.0.1:%%p/
     timeout /t 2 >nul
