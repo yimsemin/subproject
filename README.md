@@ -1,22 +1,30 @@
 # subProject
 
-[subProject](https://subproject.kr) 홈페이지. 만든 프로젝트를 소개하고 각 프로젝트(`<프로젝트>.subproject.kr`)로 연결하는 허브다. 서버 없는 정적 사이트이며 한국어(`/`)와 영어(`/en/`)를 제공한다.
+subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 프로젝트를 한곳에서 둘러보는 사이트입니다. 반복 업무에 쓸 도구를 찾거나, 채용·협업을 검토하며 만든 결과물을 살펴볼 수 있습니다.
 
-## 프로젝트 추가·수정
+[프로젝트 둘러보기](https://subproject.kr/) · [English](https://subproject.kr/en/)
 
-`src/data/projects.json`에 항목을 추가하거나 고친 뒤 `npm run check`를 실행한다. 항목 형식과 규칙은 [AGENTS.md](AGENTS.md)의 "구조와 콘텐츠 규칙"에 있다. 화면 문구는 `src/i18n/`에 있다.
+- **VideoReady**로 브라우저에서 영상 용량을 줄이거나 MP4로 변환할 수 있습니다.
+- **Wakeup**으로 브라우저에서 화면이 꺼지거나 잠기지 않게 할 수 있습니다.
+- **요즘 AI 팀원 관리방법**에서 AI에 일을 맡기고 결과를 검수하는 방법을 상황별로 찾아볼 수 있습니다.
 
-공개 GitHub 저장소가 연결된 비아카이브 프로젝트에는 최신 커밋 날짜를 UTC 기준 `YYMMDD`로 표시한다. 방문자 브라우저가 GitHub API를 조회하고, 같은 탭에서 한 시간 동안 결과를 재사용한다. 조회에 실패하면 날짜를 표시하지 않는다. 조회 코드는 `src/static/updates.js`에 있다.
+프로젝트 목록은 관심 있는 분류로 좁혀 볼 수 있습니다. 각 항목에 **열기** 링크가 있으면 도구나 자료를 바로 이용할 수 있고, **GitHub** 링크가 있으면 저장소를 볼 수 있습니다. 채용·협업 제안은 홈페이지 하단 **사람들**의 이메일로 보낼 수 있습니다.
 
 ## 실행
 
-Node 24가 필요하다(`.node-version`). 설치할 의존성은 없다.
+로컬에서 홈페이지를 수정하거나 미리 보려면 [`.node-version`](.node-version)에 지정된 Node.js가 필요합니다.
+
+macOS에서는 `미리보기.command`, Windows에서는 `미리보기.cmd`를 더블클릭하면 브라우저에서 미리보기가 열립니다. 실행 중에 소스 파일을 수정하면 열린 탭이 새로고침되며, 미리보기를 실행한 창을 닫으면 종료됩니다.
 
 ```sh
-npm run dev     # 빌드 후 http://127.0.0.1:4173 (또는 미리보기.command / 미리보기.cmd 더블클릭)
-npm run check   # 빌드, 콘텐츠·번역·글자 크기 검증, 미리보기·업데이트 테스트
+npm run dev     # 터미널에서 미리보기 시작 (http://127.0.0.1:4173)
+npm run check   # 빌드 및 검사, 테스트
 ```
+
+## 프로젝트 추가·수정
+
+[`src/data/projects.json`](src/data/projects.json)에서 항목을 수정한 뒤 `npm run check`로 확인합니다. 항목 작성 규칙은 [AGENTS.md](AGENTS.md#구조와-콘텐츠-규칙)에 있습니다.
 
 ## 배포
 
-Cloudflare Pages와 GitHub를 연결해 배포한다. 빌드 명령은 `npm run build`, 출력 폴더는 `dist`다. 프로덕션은 `main`, 미리보기는 `develop`을 사용한다. 배포와 도메인 설정은 [ysm-skills](https://github.com/yimsemin/ysm-skills)에서 관리한다.
+홈페이지는 GitHub와 연결된 Cloudflare Pages에서 배포합니다. 빌드 명령은 `npm run build`, 출력 폴더는 `dist`입니다. [브랜치별 배포 흐름](AGENTS.md#브랜치-운영) · [ysm-skills의 Cloudflare Pages 가이드](https://github.com/yimsemin/ysm-skills/blob/main/docs/cloudflare-pages.md)
