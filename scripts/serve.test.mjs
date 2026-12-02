@@ -33,12 +33,15 @@ test("preview serves both languages and assets, and returns the custom 404", { t
     ["/en/", 200, "text/html", '<html lang="en">'],
     ["/style.css", 200, "text/css", ":root"],
     ["/missing-page", 404, "text/html", 'name="robots" content="noindex"'],
+    ["/__reload", 404, "text/html", 'name="robots" content="noindex"'],
   ]) {
     const response = await fetch(`${origin}${path}`, { signal: AbortSignal.timeout(5000) });
     assert.equal(response.status, status, path);
     assert.equal(response.headers.get("x-subproject-preview"), "1", path);
     assert.ok(response.headers.get("content-type")?.startsWith(type), `${path}: content type`);
-    assert.ok((await response.text()).includes(content), `${path}: content`);
+    const body = await response.text();
+    assert.ok(body.includes(content), `${path}: content`);
+    if (path === "/") assert.ok(!body.includes("/__reload"), "default mode: no reload script");
   }
   for (const [path, status] of [["/..%2fpackage.json", 403], ["/%E0%A4%A", 400]]) {
     const response = await fetch(`${origin}${path}`, { signal: AbortSignal.timeout(5000) });
@@ -54,11 +57,19 @@ test("preview serves both languages and assets, and returns the custom 404", { t
   }
 });
 
-test("--watch injects the live-reload script and serves it only in watch mode", { timeout: 10000 }, async (t) => {
-  const watched = await (await fetch(`${await startPreview(t, ["--watch"])}/`)).text();
-  assert.ok(watched.includes("/__reload"), "watch mode: reload script");
-  const plain = await (await fetch(`${await startPreview(t)}/`)).text();
-  assert.ok(!plain.includes("/__reload"), "default mode: no reload script");
+test("--watch injects the live-reload script and opens an event stream", { timeout: 10000 }, async (t) => {
+  const origin = await startPreview(t, ["--watch"]);
+  const page = await fetch(`${origin}/`, { signal: AbortSignal.timeout(5000) });
+  assert.equal(page.status, 200);
+  assert.ok((await page.text()).includes('EventSource("/__reload")'));
+
+  const stream = await fetch(`${origin}/__reload`, { signal: AbortSignal.timeout(5000) });
+  try {
+    assert.equal(stream.status, 200);
+    assert.equal(stream.headers.get("content-type"), "text/event-stream");
+  } finally {
+    await stream.body?.cancel();
+  }
 });
 
 test("preview survives requests while the build output is missing", { timeout: 10000 }, async (t) => {
