@@ -27,6 +27,10 @@ const sharedHead = `  <meta charset="utf-8">
 const listed = projects
   .filter((p) => p.listed)
   .sort((a, b) => Number(a.status === "archived") - Number(b.status === "archived"));
+const archived = listed.filter((p) => p.status === "archived").length;
+const categoryCounts = CATEGORIES
+  .map((category) => [category, listed.filter((p) => p.category === category).length])
+  .filter(([, count]) => count > 0);
 
 function projectRow(project, lang, t) {
   const name = lang === "en" && project.nameEn ? project.nameEn : project.name;
@@ -46,12 +50,10 @@ ${links.length ? `          <ul class="p-links">${links.join("")}</ul>\n` : ""}
 function page(lang) {
   const t = messages[lang];
   const other = otherLang(lang);
-  const archived = listed.filter((p) => p.status === "archived").length;
-  const usedCategories = CATEGORIES.filter((c) => listed.some((p) => p.category === c));
   const filterLabel = (label, count) => esc(fill(t.filterCount, { label, count }));
   const filters = [
     `<li><button type="button" data-filter="all" aria-pressed="true">${esc(t.filterAll)}</button></li>`,
-    ...usedCategories.map((c) => `<li><button type="button" data-filter="${c}" aria-pressed="false">${filterLabel(t.categories[c], listed.filter((p) => p.category === c).length)}</button></li>`),
+    ...categoryCounts.map(([category, count]) => `<li><button type="button" data-filter="${category}" aria-pressed="false">${filterLabel(t.categories[category], count)}</button></li>`),
     ...(archived ? [`<li class="archive-filter"><span class="filter-separator" aria-hidden="true">|</span><button type="button" data-filter="archived" aria-pressed="false">${filterLabel(t.archived, archived)}</button></li>`] : []),
   ].join("\n        ");
   const email = site.email
