@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import worker from "../src/worker.mjs";
 
@@ -48,4 +49,21 @@ test("only exact mount roots get a temporary slash-preserving redirect", () => {
     }
     assert.equal(worker.fetch(request(path, "POST"), env).headers.get("Test-Asset-URL"), `${origin}${path}`);
   }
+});
+
+test("portfolio links pass English only to opted-in bilingual tools", async () => {
+  function links(html) {
+    const rows = html.match(/<li class="project"[\s\S]*?<\/li>\n/g);
+    return new Set(rows.flatMap((row) => [...row.matchAll(/href="([^"]+)"/g)].map((match) => match[1])));
+  }
+  const ko = links(await readFile("dist-worker/assets/index.html", "utf8"));
+  const en = links(await worker.fetch(request("/?lang=en"), env).text());
+  const bilingual = ["wakeup", "simple-light", "videoready"].map((id) => `${origin}/tools/${id}/`);
+  for (const link of bilingual) {
+    assert.ok(ko.has(link), link);
+    assert.ok(en.delete(`${link}?lang=en`), link);
+    ko.delete(link);
+  }
+  assert.ok(ko.has(`${origin}/pptx/`), "PPTX is not opted in");
+  assert.deepEqual(en, ko, "all other project links must remain unchanged");
 });

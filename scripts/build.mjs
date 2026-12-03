@@ -37,7 +37,15 @@ const categoryCounts = CATEGORIES
 function projectRow(project, lang, t) {
   const name = lang === "en" && project.nameEn ? project.nameEn : project.name;
   const links = [];
-  if (project.url) links.push(`<li><a href="${esc(project.url)}" rel="noopener">${esc(t.open)} ↗</a></li>`);
+  if (project.url) {
+    let href = project.url;
+    if (lang === "en" && project.linkLangQuery) {
+      const localized = new URL(href);
+      localized.searchParams.set("lang", lang);
+      href = localized.href;
+    }
+    links.push(`<li><a href="${esc(href)}" rel="noopener">${esc(t.open)} ↗</a></li>`);
+  }
   if (project.repo) links.push(`<li><a href="${esc(project.repo)}" rel="noopener">${esc(t.repo)} ↗</a></li>`);
   return `        <li class="project" data-category="${project.category}" data-archived="${project.status === "archived"}">
           <div>
