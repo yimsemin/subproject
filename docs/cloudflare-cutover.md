@@ -40,3 +40,24 @@
 - 2026-12-03: 현재 운영 Worker에 영어 쿼리를 제공하는 버전 `54728a46-6323-488e-a639-0717e43c5cfc`를 배포했다. Workers 요청량 검토 시 최근 24시간 계정 전체 요청은 약 3,290건, 기존 Worker 호출은 13건이었다. 루트 매칭 요청도 Worker 한도에 포함되므로 요청량이 크게 변하면 여유를 다시 확인한다.
 - 공개 영어 정본은 `/?lang=en`이다. 구주소는 다른 쿼리를 보존하는 302로 시작한다. 운영 응답이 안정된 뒤에만 영구 연결을 검토한다.
 - 영어 기능만 되돌릴 때는 루트 DNS를 건드리지 않고, 같은 운영 Worker의 이전 정적 버전 `92650c89-bde7-4862-aed0-e7619184454a`를 다시 배포한다. DNS·Pages 복구는 도메인 연결 자체를 되돌릴 때만 사용한다.
+
+### 루트 도구 경로 정규화
+
+- 2026-12-03 13:03 UTC 기준: 루트 Worker `subproject-root`는 버전 `4a716681-ff06-4f52-9244-d981fe2b254e`를 100% 운영한다. [경로 변경 PR #40](https://github.com/yimsemin/subproject/pull/40) 및 [운영 반영 PR #41](https://github.com/yimsemin/subproject/pull/41)을 포함한다.
+- 슬래시가 없는 정확한 경로의 요청(`/pptx?lang=en&tag=1&tag=2`, `/tools?lang=en`)은 각각 슬래시가 붙은 주소로 307 응답하며 쿼리를 보존했다. `/pptx/`는 200, 이웃 경로 `/pptx-neighbor`는 404였다. `/`와 `/?lang=en`은 200이며 영어 응답은 영어임을 확인했다. 옛 영어 주소 `/en/?tag=1`은 쿼리를 보존하는 302를 유지했다.
+- 공용 런처 스크립트 `/_shared/launcher/v1.js`와 목록 `/_shared/launcher/tools-v1.json`은 200이었다. 이는 공용 파일의 제공만 의미하며, 아직 실제 도구 화면에서 런처를 켜지 않았다.
+- 새 경로 정규화 코드만 되돌릴 때는 루트 Worker에서 이전 버전 `54728a46-6323-488e-a639-0717e43c5cfc`를 복구한 뒤 한국어·영어·옛 영어 주소를 확인한다. DNS와 개별 도구 Route는 그대로 둔다.
+
+### _최종.pptx 경로 전환
+
+- 2026-12-03: 독립 저장소의 _최종.pptx를 [새 공개 주소](https://subproject.kr/pptx/)에 연결했다. Zone의 `subproject.kr/pptx/*` 경로만 `subproject-pptx`로 보낸다. 연결 당시 Worker 버전은 `96694740-155f-4544-952c-a689568754d0`이다. 소스는 [개발 PR #85](https://github.com/yimsemin/_finalpptx/pull/85)와 [운영 반영 PR #86](https://github.com/yimsemin/_finalpptx/pull/86)에서 확인한다.
+- 새 주소에서 앱과 WASM 파일의 응답을 확인하고, 로컬에서는 노트가 든 PPTX를 정리해 내려받은 뒤 다시 여는 작업을 확인했다. DV 동영상 변환은 이 전환의 검증 범위에 포함하지 않았다.
+- [기존 공개 주소](https://pptx.subproject.kr/)는 계속 응답한다. DNS는 변경하지 않았고, 구주소를 새 주소로 리디렉션하지 않았다.
+- 문제가 생기면 Zone에서 **이번에 추가한 `subproject.kr/pptx/*`만** 제거한다. 루트 Custom Domain, `/tools/`, 기존 PPTX 호스트는 변경하지 않는다. 구주소에 직접 접속해 정상 동작하는지 재확인한다.
+
+### VideoReady 도구 모음 전환
+
+- 2026-12-03 13:04 UTC 기준: 도구 모음 Worker는 버전 `e7e44b1d-6552-4668-93e8-287f9fe56782`를 100% 운영한다. [VideoReady 영어 화면](https://subproject.kr/tools/videoready/?lang=en)과 [카탈로그](https://subproject.kr/tools/)는 200이었다. VideoReady의 HTML, 기본 JavaScript와 AAC 대체 인코더 청크가 검증한 빌드와 일치하며 이 도구에 한정된 WASM 보안 정책도 확인했다.
+- 미리보기에서는 실제 동영상으로 웹·CLI 변환을 시험했다. 운영 전환 뒤에는 응답, 배포 파일과 보안 헤더를 확인했으며 전체 동영상 변환을 다시 수행하지는 않았다.
+- [기존 VideoReady 주소](https://videoready.subproject.kr/), Wakeup과 Simple Light, _최종.pptx의 새 주소와 구주소가 모두 계속 응답했다. [도구 모음 PR #7](https://github.com/yimsemin/subproject-tools/pull/7)과 [PR #8](https://github.com/yimsemin/subproject-tools/pull/8) 반영 후 원본 `main`이 조상으로 남았음을 확인했다. 원본의 71개 커밋을 보존했다.
+- 도구 모음 배포에 문제가 생기면 그 Worker만 이전 버전 `59b43cf3-60ba-4fcb-ad68-93d77f657513`로 복구한다. 루트와 _최종.pptx 라우트 및 기존 도구 호스트는 변경하지 않는다. 복구 후 카탈로그·Wakeup·Simple Light와 VideoReady 구주소를 다시 확인한다.
