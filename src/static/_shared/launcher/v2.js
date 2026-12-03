@@ -1,81 +1,46 @@
-const copy = {
-  ko: { menu: "subProject 메뉴", home: "subProject 홈으로 이동" },
-  en: { menu: "subProject menu", home: "Go to subProject home" },
-};
+const svgNamespace = "http://www.w3.org/2000/svg";
 
 export function homeTarget(href) {
   const values = new URL(href).searchParams.getAll("lang");
   const english = values.length === 1 && values[0] === "en";
-  return { href: english ? "/?lang=en" : "/", ...copy[english ? "en" : "ko"] };
+  return {
+    href: english ? "/?lang=en" : "/",
+    label: english ? "subProject home" : "subProject 홈으로",
+  };
 }
 
 export function mountLauncher(host, getHref) {
-  const doc = host.ownerDocument;
   if (!/^[a-z][a-z0-9-]{0,49}$/.test(host.getAttribute("data-subproject-launcher") ?? "")
     || host.hasAttribute("data-sp-launcher-mounted")) return;
 
-  function make(tag, name) {
-    const node = doc.createElement(tag);
-    node.className = "sp-launcher__" + name;
-    return node;
-  }
+  const doc = host.ownerDocument;
+  const control = doc.createElement("a");
+  control.className = "sp-launcher__control";
+  control.setAttribute("referrerpolicy", "no-referrer");
 
-  function addIcon(control) {
-    const icon = make("span", "icon");
-    icon.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < 4; i++) icon.append(doc.createElement("span"));
-    control.append(icon);
-  }
+  const icon = doc.createElementNS(svgNamespace, "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("width", "21");
+  icon.setAttribute("height", "21");
+  icon.setAttribute("aria-hidden", "true");
+  const house = doc.createElementNS(svgNamespace, "path");
+  house.setAttribute("d", "M3 10.5 12 3l9 7.5h-2v9a1 1 0 0 1-1 1h-3.5v-6h-5v6H6a1 1 0 0 1-1-1v-9Z");
+  icon.append(house);
+  control.append(icon);
+
+  const sync = () => {
+    const { href, label } = homeTarget(getHref());
+    control.setAttribute("href", href);
+    control.setAttribute("aria-label", label);
+    control.title = label;
+  };
+  sync();
+  // Apps can change the language with replaceState without reloading the page.
+  for (const event of ["focus", "pointerdown", "click"]) control.addEventListener(event, sync);
 
   host.setAttribute("data-sp-launcher-mounted", "");
   host.classList.add("sp-launcher");
-  const panel = make("nav", "panel");
-  if (typeof panel.showPopover !== "function") {
-    const link = make("a", "control");
-    const sync = () => {
-      const target = homeTarget(getHref());
-      link.setAttribute("href", target.href);
-      link.setAttribute("aria-label", target.home);
-    };
-    sync();
-    link.addEventListener("focus", sync);
-    link.addEventListener("click", sync);
-    addIcon(link);
-    host.append(link);
-    return;
-  }
-
-  let id = "sp-launcher-v2-menu";
-  while (doc.getElementById(id)) id += "-";
-  panel.id = id;
-  panel.setAttribute("popover", "auto");
-
-  const button = make("button", "control");
-  button.type = "button";
-  button.setAttribute("popovertarget", id);
-  addIcon(button);
-
-  const home = make("a", "home");
-  home.setAttribute("referrerpolicy", "no-referrer");
-  const logo = make("img", "logo");
-  logo.src = "/logo-light.png";
-  logo.alt = "subProject";
-  home.append(logo);
-  panel.append(home);
-
-  const sync = () => {
-    const target = homeTarget(getHref());
-    button.setAttribute("aria-label", target.menu);
-    panel.setAttribute("aria-label", target.menu);
-    home.setAttribute("aria-label", target.home);
-    home.setAttribute("href", target.href);
-  };
-  sync();
-  button.addEventListener("focus", sync);
-  panel.addEventListener("beforetoggle", (event) => {
-    if (event.newState === "open") sync();
-  });
-  host.append(button, panel);
+  host.append(control);
 }
 
 if (typeof document !== "undefined") {
