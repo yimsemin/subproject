@@ -37,7 +37,7 @@ test("legacy English paths redirect only safe methods and preserve other query p
 });
 
 test("only exact mount roots get a temporary slash-preserving redirect", () => {
-  for (const path of ["/tools", "/pptx", "/blockplan", "/estipdf", "/uthabiti"]) {
+  for (const path of ["/pptx", "/blockplan", "/estipdf", "/uthabiti"]) {
     for (const method of ["GET", "HEAD"]) {
       const response = worker.fetch(request(`${path}?lang=en&x=1&x=2`, method), env);
       assert.equal(response.status, 307);
@@ -92,4 +92,16 @@ test("robots restricts only mounted EstiPDF and grants a single exact guide exce
   for (const file of ["dist/robots.txt", "dist-worker/assets/robots.txt"]) {
     assert.equal(await readFile(file, "utf8"), expected, file);
   }
+});
+
+test("the old bare tools index goes home, not the individual mounts", () => {
+  for (const method of ["GET", "HEAD"]) {
+    const response = worker.fetch(request("/tools?lang=en&tag=a&tag=b", method), env);
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("Location"), "/?lang=en&tag=a&tag=b");
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+  }
+  const app = "/tools/wakeup/";
+  assert.equal(worker.fetch(request(app), env).headers.get("Test-Asset-URL"), origin + app);
+  assert.equal(worker.fetch(request("/tools", "POST"), env).headers.get("Test-Asset-URL"), origin + "/tools");
 });
