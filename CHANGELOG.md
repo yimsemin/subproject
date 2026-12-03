@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- 도구 화면에서 선택적으로 연결할 수 있는 공용 런처 자산과 등록 검사를 추가했습니다. 홈 화면과 기존 도구에는 표시하지 않습니다.
+- `/tools/` 공개 작업 화면 전용 공용 런처를 준비했습니다. Wakeup, Simple Light, VideoReady, TrackTXT 항목을 등록하고, 현재 도구를 제외한 관련 도구 바로가기를 제공합니다. 홈과 독립 제품에는 표시하지 않습니다.
 - 프로젝트 목록에 GitBook 미사용 이미지 정리, SpireLab, dupimgfolder 추가
 
 ### Changed
