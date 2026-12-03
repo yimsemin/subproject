@@ -75,7 +75,7 @@ test("only a single supported language crosses between tools", () => {
 });
 
 function fixture({ native = true } = {}) {
-  const doc = { createElement: (name) => new Node(name), getElementById: () => null };
+  const doc = { createElement: (name) => new Node(name), createElementNS: (_ns, name) => new Node(name), getElementById: () => null };
   class Node {
     constructor(name) {
       this.ownerDocument = doc;
@@ -157,28 +157,28 @@ test("without popovers the control links directly to the tool index", () => {
   assert.equal(link.getAttribute("aria-label"), "All tools");
 });
 
-test("v2 shows one branded home link and never transfers a tool query", async () => {
+test("v2 mounts one accessible house link and only transfers an explicit English locale", async () => {
   const { mountLauncher, homeTarget } = await import("../src/static/_shared/launcher/v2.js");
   let href = webHref("?lang=en&tool-input=sample#private");
-  assert.deepEqual(homeTarget(href), { href: "/?lang=en", menu: "subProject menu", home: "Go to subProject home" });
+  assert.deepEqual(homeTarget(href), { href: "/?lang=en", label: "subProject home" });
   const host = fixture();
-  mountLauncher(host, () => href);
-  mountLauncher(host, () => href);
-  const [button, panel] = host.children;
-  assert.equal(host.children.length, 2);
-  assert.equal(button.getAttribute("popovertarget"), panel.id);
-  assert.equal(panel.getAttribute("popover"), "auto");
-  assert.equal(panel.children.length, 1);
-  const [link] = panel.children;
-  assert.equal(link.children[0].src, "/logo-light.png");
+  for (const _ of [1, 2]) mountLauncher(host, () => href);
+  assert.equal(host.children.length, 1);
+  const [link] = host.children;
+  assert.equal(link.name, "a");
   assert.equal(link.getAttribute("href"), "/?lang=en");
+  assert.equal(link.getAttribute("aria-label"), "subProject home");
+  assert.equal(link.getAttribute("referrerpolicy"), "no-referrer");
+  assert.equal(link.title, "subProject home");
+  assert.equal(link.children[0].name, "svg");
+  assert.equal(link.children[0].getAttribute("aria-hidden"), "true");
   href = webHref("?lang=ko&tool-input=sample");
-  panel.listeners.get("beforetoggle")({ newState: "open" });
+  link.listeners.get("click")();
   assert.equal(link.getAttribute("href"), "/");
-  const fallback = fixture({ native: false });
-  mountLauncher(fallback, () => href);
-  assert.equal(fallback.children[0].getAttribute("href"), "/");
-  href = webHref("?lang=en");
-  fallback.children[0].listeners.get("click")();
-  assert.equal(fallback.children[0].getAttribute("href"), "/?lang=en");
+  assert.equal(link.getAttribute("aria-label"), "subProject 홈으로");
+  assert.equal(homeTarget(webHref("?lang=en&lang=ko")).href, "/");
+
+  const css = await readFile("dist-worker/assets/_shared/launcher/v2.css", "utf8");
+  assert.match(css, /fill: #0ccccc/);
+  assert.doesNotMatch(css, /__panel|__logo|__home/);
 });
