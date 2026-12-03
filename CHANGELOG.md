@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- 도구 화면에서 선택적으로 연결할 수 있는 공용 런처 자산과 등록 검사를 추가했습니다. 홈 화면과 기존 도구에는 표시하지 않습니다.
 - 프로젝트 목록에 GitBook 미사용 이미지 정리, SpireLab, dupimgfolder 추가
 
 ### Changed
