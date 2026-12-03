@@ -106,3 +106,7 @@
 | EstiPDF | `/estipdf/` | `subproject.kr/estipdf/*` → `subproject-estipdf` | `cf17719a-4e07-40cf-b94f-ca4d21060486` |
 | TrackTXT | `/tools/tracktxt/` | `subproject.kr/tools/tracktxt/*` → `subproject-tracktxt` | `c9c5f568-b282-4e54-9d4f-57cbe17ba6f6` |
 | Uthabiti | `/uthabiti/` | `subproject.kr/uthabiti/*` → `subproject-uthabiti` | `5060fc33-2eb1-463c-bf8e-67d8d3798d8b` |
+
+### 기존 도메인 종료 준비
+
+일요일 이전에는 기존 도메인 설정을 변경하지 않는다. 예정된 기한과 읽기 전용 검증은 [기존 도메인 전환 준비](../deploy/legacy-redirects/README.md)를 따른다. 이 문서는 기존 Pages 연결이 이미 종료됐다는 기록이 아니다.
