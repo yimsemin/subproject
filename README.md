@@ -8,7 +8,7 @@ subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 
 - [**Wakeup**](https://subproject.kr/tools/wakeup/)으로 브라우저에서 화면이 꺼지거나 잠기지 않게 할 수 있습니다.
 - **요즘 AI 팀원 관리방법**에서 AI에 일을 맡기고 결과를 검수하는 방법을 상황별로 찾아볼 수 있습니다.
 
-[모든 도구](https://subproject.kr/tools/)에는 [Simple Light](https://subproject.kr/tools/simple-light/)와 [TrackTXT](https://subproject.kr/tools/tracktxt/)도 있습니다. 프로젝트 목록은 관심 있는 분류로 좁혀 볼 수 있습니다. 각 항목에 **열기** 링크가 있으면 도구나 자료를 바로 이용할 수 있고, **GitHub** 링크가 있으면 저장소를 볼 수 있습니다. 채용·협업 제안은 홈페이지 하단 **사람들**의 이메일로 보낼 수 있습니다.
+홈페이지에서 [Simple Light](https://subproject.kr/tools/simple-light/)와 [TrackTXT](https://subproject.kr/tools/tracktxt/)도 열 수 있습니다. 프로젝트 목록은 관심 있는 분류로 좁혀 볼 수 있습니다. 각 항목에 **열기** 링크가 있으면 도구나 자료를 바로 이용할 수 있고, **GitHub** 링크가 있으면 저장소를 볼 수 있습니다. 채용·협업 제안은 홈페이지 하단 **사람들**의 이메일로 보낼 수 있습니다.
 
 ## 실행
 
