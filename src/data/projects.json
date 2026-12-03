@@ -19,7 +19,8 @@
     "status": "available",
     "visibility": "private",
     "listed": true,
-    "url": "https://uthabiti.subproject.kr",
+    "url": "https://subproject.kr/uthabiti/",
+    "linkLangQuery": true,
     "summary": {
       "ko": "원신 성유물을 “다음 레진을 어디에 쓸지” 기준으로 판단해 주는 비공식 팬 도구. 개선에 드는 레진을 확률 시뮬레이션으로 계산합니다.",
       "en": "An unofficial fan tool that judges Genshin Impact artifacts by where to spend your next resin, using probability simulation to estimate the cost of each upgrade."
@@ -32,7 +33,7 @@
     "status": "available",
     "visibility": "private",
     "listed": true,
-    "url": "https://tracktxt.subproject.kr",
+    "url": "https://subproject.kr/tools/tracktxt/",
     "summary": {
       "ko": "공개 Spotify 곡·앨범·플레이리스트 링크에서 제목과 아티스트를 복사 가능한 텍스트로 꺼내 줍니다. 자동화 도구를 위한 API도 제공합니다.",
       "en": "Turns a public Spotify track, album or playlist link into copyable title and artist text. Also offers an API for automation tools."

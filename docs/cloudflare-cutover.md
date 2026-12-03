@@ -4,7 +4,7 @@
 
 - `subproject`: 루트 포트폴리오, 언어 URL, 공용 런처 코드·공개 목록과 도메인 경로 계약을 관리한다.
 - `subproject-tools`: `/tools/` 카탈로그와 단위 작업형 도구를 운영한다. Wakeup부터 검증한다.
-- 목적형 제품은 독립 저장소와 배포를 유지할 수 있다. Uthabiti는 `/uthabiti/` 후보이며 아직 기존 주소를 유지한다. TrackTXT는 기존 공유 주소와 API의 호환성을 검증할 때까지 별도 운영한다.
+- 목적형 제품과 호환성 계약이 있는 도구는 독립 저장소와 배포를 유지한다. Uthabiti와 TrackTXT는 별도 Worker로 운영하며 기존 주소와 API도 유지한다.
 
 훅은 `git config core.hooksPath .githooks`로 활성화하고, 작업 브랜치에서 저장소 검사를 통과시킨다. 이 저장소는 작업 PR을 `develop`에 squash하고 `develop` → `main`은 merge commit으로 병합한다. 새 도구 저장소로 원본 Git 이력을 들여오는 PR에는 이 저장소의 squash 절차를 적용하지 않는다.
 
@@ -78,3 +78,24 @@
 - 기존 [BlockPlan 주소](https://blockplan.subproject.kr/)와 [EstiPDF 주소](https://estipdf.subproject.kr/), Wakeup은 계속 응답했다. EstiPDF의 기존 Pages 운영·프리뷰 배포와 링크를 유지했다.
 - 루트 `robots.txt`는 기존 사이트맵을 유지한다. `/estipdf/`만 수집 제한을 적용하고, ChatGPT-User·Claude-User·Perplexity-User·Meta-ExternalFetcher에만 정확한 `/estipdf/ai-guide.md` 예외를 제공한다. 이 규칙은 접근 권한을 강제하거나 기존 호스트의 정책을 바꾸지 않는다.
 - 편집기 연결을 되돌릴 때는 문제 있는 앱의 정확한 Zone Route 한 건만 제거하고 기존 서브도메인 응답을 확인한다. 다른 편집기 Route, 루트 Custom Domain, Pages와 DNS는 건드리지 않는다. 루트 Worker 자체를 이전 버전 `c86f3068-d163-47f4-99e7-08fa8f1494d6`으로 되돌려야 한다면, 먼저 EstiPDF의 수집 규칙을 유지할 방법을 확인한다. 동일 규칙을 유지할 수 없다면 EstiPDF Route를 먼저 제거한다.
+
+### TrackTXT·Uthabiti 전환
+
+- 2026-12-03 14:34 UTC 전후: TrackTXT를 `/tools/tracktxt/`에서 별도 Worker에 연결했다. 새 주소와 구주소의 변환 API에서 실제 공개 Spotify 입력 응답을 확인했다. 구주소의 공유 주소와 API는 그대로 운영하며, TrackTXT 링크에는 영어 쿼리를 붙이지 않는다.
+- 2026-12-03 14:39 UTC 전후: Uthabiti를 `/uthabiti/`에서 별도 Worker에 연결했다. 격리 환경에서 합성 입력으로 Enka 연결 동작을 시험했고, 운영에서는 별도로 승인받은 표본으로 업스트림 HTTP 200과 가져올 수 있는 응답을 확인했다. 포트폴리오 영어 목록의 Uthabiti 링크는 `?lang=en`을 전달한다.
+- 두 서비스의 구주소와 DNS는 유지했고, 기존 주소에 리디렉션을 걸지 않았다. 문제가 생기면 해당 서비스의 정확한 Route 한 건만 제거하고 구주소를 확인한다. TrackTXT의 Route를 제거하면 `/tools/*`에 다시 매칭될 수 있으므로 카탈로그에서도 TrackTXT 링크를 구주소로 되돌려야 하는지 확인한다.
+
+### 운영 도구 경로 목록
+
+아래는 앱 경로의 배포 기준점이다. 포트폴리오 공개 링크는 이전에 이미 공개하던 도구의 주소만 갱신하며, BlockPlan·EstiPDF의 편집기 링크를 새로 노출하지 않는다.
+
+| 도구 | 경로 | Zone Route → Worker | 확인 버전 |
+| --- | --- | --- | --- |
+| Wakeup | `/tools/wakeup/` | `subproject.kr/tools/*` → `subproject-tools` | `e7e44b1d-6552-4668-93e8-287f9fe56782` |
+| Simple Light | `/tools/simple-light/` | `subproject.kr/tools/*` → `subproject-tools` | 같은 버전 |
+| VideoReady | `/tools/videoready/` | `subproject.kr/tools/*` → `subproject-tools` | 같은 버전 |
+| _최종.pptx | `/pptx/` | `subproject.kr/pptx/*` → `subproject-pptx` | `96694740-155f-4544-952c-a689568754d0` |
+| BlockPlan | `/blockplan/` | `subproject.kr/blockplan/*` → `subproject-blockplan` | `697e61ac-e6fc-4087-bba6-e46a23ac06ce` |
+| EstiPDF | `/estipdf/` | `subproject.kr/estipdf/*` → `subproject-estipdf` | `cf17719a-4e07-40cf-b94f-ca4d21060486` |
+| TrackTXT | `/tools/tracktxt/` | `subproject.kr/tools/tracktxt/*` → `subproject-tracktxt` | `c9c5f568-b282-4e54-9d4f-57cbe17ba6f6` |
+| Uthabiti | `/uthabiti/` | `subproject.kr/uthabiti/*` → `subproject-uthabiti` | `5060fc33-2eb1-463c-bf8e-67d8d3798d8b` |
