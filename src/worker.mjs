@@ -1,11 +1,19 @@
 import { headers, html } from "../dist-worker/english.mjs";
 
+const mountRoots = new Set(["/tools", "/pptx"]);
 const legacy = new Set(["/en", "/en/", "/en/index", "/en/index.html"]);
 
 export default {
   fetch(request, env) {
     const url = new URL(request.url);
     if (request.method !== "GET" && request.method !== "HEAD") return env.ASSETS.fetch(request);
+
+    if (mountRoots.has(url.pathname)) {
+      return new Response(null, {
+        status: 307,
+        headers: { ...headers, "Cache-Control": "no-store", Location: `${url.pathname}/${url.search}` },
+      });
+    }
 
     if (legacy.has(url.pathname)) {
       url.searchParams.set("lang", "en");

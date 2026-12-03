@@ -34,3 +34,18 @@ test("legacy English paths redirect only safe methods and preserve other query p
   assert.equal(worker.fetch(request("/en/another"), env).headers.get("Test-Asset-URL"),
     `${origin}/en/another`);
 });
+
+test("only exact mount roots get a temporary slash-preserving redirect", () => {
+  for (const path of ["/tools", "/pptx"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = worker.fetch(request(`${path}?lang=en&x=1&x=2`, method), env);
+      assert.equal(response.status, 307);
+      assert.equal(response.headers.get("Location"), `${path}/?lang=en&x=1&x=2`);
+      assert.equal(response.headers.get("Cache-Control"), "no-store");
+    }
+    for (const adjacent of [`${path}/`, `${path}-next`, `${path}/app.js`]) {
+      assert.equal(worker.fetch(request(adjacent), env).headers.get("Test-Asset-URL"), `${origin}${adjacent}`);
+    }
+    assert.equal(worker.fetch(request(path, "POST"), env).headers.get("Test-Asset-URL"), `${origin}${path}`);
+  }
+});
