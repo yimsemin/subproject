@@ -62,6 +62,10 @@ export function validate({ site, projects, messages }) {
     for (const field of ["url", "repo"]) {
       if (project[field] && !/^https:\/\//.test(project[field])) fail(`${where}: ${field}는 https 주소`);
     }
+    if (project.linkLangQuery !== undefined &&
+        (project.linkLangQuery !== true || URL.parse(project.url ?? "")?.origin !== site.origin)) {
+      fail(`${where}: linkLangQuery는 같은 출처의 다국어 공개 주소에만 사용합니다`);
+    }
     if (project.repo && project.visibility !== "public") fail(`${where}: 비공개 프로젝트에 repo 링크를 둘 수 없습니다`);
   }
 

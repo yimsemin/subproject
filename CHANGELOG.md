@@ -7,7 +7,7 @@
 - 프로젝트 목록에 GitBook 미사용 이미지 정리, SpireLab, dupimgfolder 추가
 
 ### Changed
-- 홈페이지의 Wakeup, Simple Light, VideoReady, _최종.pptx 링크를 새 운영 주소로 연결합니다. 기존 주소는 그대로 유지합니다.
+- 홈페이지의 Wakeup, Simple Light, VideoReady, _최종.pptx 링크를 새 운영 주소로 연결합니다. 영어 목록에서 열면 다국어를 지원하는 세 도구는 영어 화면으로 연결합니다. 기존 주소는 그대로 유지합니다.
 - Workers 미리보기에서는 `/?lang=en`으로 영어 페이지를 제공하고 기존 `/en/` 주소를 임시 연결합니다. 기존 Pages 배포에는 영향을 주지 않습니다.
 - 공통 작업 규칙과 Git 훅을 최신 베이스라인으로 갱신
 - 빌드 검증에 다크 모드 로고와 404 페이지의 정적 파일 검사 추가
