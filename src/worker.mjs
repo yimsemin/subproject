@@ -1,6 +1,6 @@
 import { headers, html } from "../dist-worker/english.mjs";
 
-const mountRoots = new Set(["/tools", "/pptx", "/blockplan", "/estipdf"]);
+const mountRoots = new Set(["/tools", "/pptx", "/blockplan", "/estipdf", "/uthabiti"]);
 const legacy = new Set(["/en", "/en/", "/en/index", "/en/index.html"]);
 
 export default {
