@@ -1,0 +1,137 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { generateLauncherData } from "./launcher-data.mjs";
+import { launcherLocale, launcherTools, mountLauncher } from "../src/static/_shared/launcher/v1.js";
+
+const project = (id, extra = {}) => ({
+  id, name: id, status: "available", listed: true, repo: "private-value", ...extra,
+});
+const tool = (id, extra = {}) => ({ id, path: `/tools/${id}/`, english: true, related: [], ...extra });
+const webHref = (query) => `https://subproject.kr/tools/wakeup/${query}`;
+
+test("registry is opt-in and publishes no private fields", async () => {
+  const data = generateLauncherData([tool("wake")], [project("wake"), project("ignored")]);
+  assert.deepEqual(data, { version: 1, tools: [{ ...tool("wake"), name: "wake" }] });
+  const registry = JSON.parse(await readFile("src/data/launcher.json", "utf8"));
+  const projects = JSON.parse(await readFile("src/data/projects.json", "utf8"));
+  const expected = generateLauncherData(registry, projects);
+  for (const dir of ["dist", "dist-worker/assets"]) {
+    const generated = JSON.parse(await readFile(`${dir}/_shared/launcher/tools-v1.json`, "utf8"));
+    assert.deepEqual(generated, expected);
+    const home = await readFile(`${dir}/index.html`, "utf8");
+    assert.doesNotMatch(home, /data-subproject-launcher|\/_shared\/launcher/);
+  }
+});
+
+test("registry rejects related references and unsafe targets", () => {
+  for (const path of ["//evil.test/", "/tools/../", "/a/?password=x", "/tools/%5c/"]) {
+    assert.throws(() => generateLauncherData([tool("wake", { path })], [project("wake")]));
+  }
+  for (const related of [["wake"], ["absent"], ["a", "b", "c", "d"], ["a", "a"]]) {
+    assert.throws(() => generateLauncherData([tool("wake", { related })], [project("wake")]));
+  }
+  assert.throws(() => generateLauncherData([tool("wake")], [project("wake", { listed: false })]));
+});
+
+test("only a single supported language crosses between tools", () => {
+  assert.equal(launcherLocale(webHref("?lang=en&token=do-not-copy#private")), "en");
+  for (const suffix of ["", "?lang=ko", "?lang=en&lang=en", "?lang=EN"]) {
+    assert.equal(launcherLocale(webHref(suffix)), "ko");
+  }
+  assert.equal(launcherTools({ version: 999, tools: [] }, "wakeup", "en"), null);
+  const names = ["first", "second", "third", "fourth", "unrelated"];
+  const model = launcherTools({ version: 1, tools: [
+    { ...tool("wakeup", { related: ["wakeup", "evil", "first", "first", "second", "third", "fourth"] }), name: "Wakeup" },
+    { ...tool("evil", { path: "//evil.test/" }), name: "Unsafe" },
+    ...names.map((name) => ({ ...tool(name), name, english: name !== "second" })),
+  ] }, "wakeup", "en");
+  assert.deepEqual(model.related, [
+    { name: "first", href: "/tools/first/?lang=en" },
+    { name: "second", href: "/tools/second/" },
+    { name: "third", href: "/tools/third/?lang=en" },
+  ]);
+});
+
+function fixture({ native = true } = {}) {
+  const doc = { createElement: (name) => new Node(name), getElementById: () => null };
+  class Node {
+    constructor(name) {
+      this.ownerDocument = doc;
+      this.name = name;
+      this.attrs = new Map();
+      this.children = [];
+      this.listeners = new Map();
+      this.classList = { add() {} };
+      if (native) this.showPopover = () => {};
+    }
+    set innerHTML(_value) { throw new Error("The launcher must not write HTML"); }
+    setAttribute(name, value) { this.attrs.set(name, value); }
+    getAttribute(name) { return this.attrs.get(name) ?? null; }
+    hasAttribute(name) { return this.attrs.has(name); }
+    append(...children) { this.children.push(...children); }
+    replaceChildren(...children) { this.children = children; }
+    addEventListener(name, callback) { this.listeners.set(name, callback); }
+  }
+  const host = new Node("div");
+  host.setAttribute("data-subproject-launcher", "wakeup");
+  host.setAttribute("data-subproject-tool-name", "Wakeup");
+  return host;
+}
+
+test("tool opt-in, non-modal popover, failure leaves navigation intact and opens a retry", async () => {
+  const host = fixture();
+  const badName = '<img src=x onerror="alert(1)">';
+  let calls = 0;
+  const api = async (url, opts) => {
+    calls++;
+    assert.equal(url, "/_shared/launcher/tools-v1.json");
+    assert.equal(opts.credentials, "omit");
+    assert.equal(opts.mode, "same-origin");
+    assert.equal(opts.referrerPolicy, "no-referrer");
+    if (calls === 1) throw Error("offline");
+    return { ok: true, json: async () => ({ version: 1, tools: [
+      { ...tool("wakeup", { related: ["safe"] }), name: "Wakeup" },
+      { ...tool("safe"), name: badName },
+    ] }) };
+  };
+  let href = webHref("?lang=en&token=do-not-copy#private");
+  mountLauncher(host, () => href, api);
+  mountLauncher(host, webHref(""), api);
+  assert.equal(host.children.length, 2);
+  assert.equal(calls, 0, "never fetch until the panel is opened");
+  const [button, panel] = host.children;
+  assert.equal(panel.getAttribute("popover"), "auto");
+  assert.equal(button.getAttribute("popovertarget"), panel.id);
+  assert.equal(panel.listeners.has("keydown"), false);
+  const [current, home, all, related, status] = panel.children;
+  assert.equal(current.name, "p");
+  assert.equal(current.textContent, "Current tool: Wakeup");
+  assert.equal(home.getAttribute("href"), "/?lang=en");
+  assert.equal(all.getAttribute("href"), "/tools/?lang=en");
+  const open = () => panel.listeners.get("toggle")({ newState: "open" });
+  await open();
+  assert.equal(status.hidden, false);
+  assert.equal(related.hidden, true);
+  await open();
+  assert.equal(status.hidden, true);
+  assert.equal(related.hidden, false);
+  assert.equal(related.children[1].textContent, badName, "untrusted names remain text");
+  assert.deepEqual(related.children[1].children, []);
+  assert.equal(related.children[1].getAttribute("href"), "/tools/safe/?lang=en");
+  href = webHref("?lang=ko&token=do-not-copy");
+  await open();
+  assert.equal(home.getAttribute("href"), "/");
+  assert.equal(all.getAttribute("href"), "/tools/");
+  assert.equal(related.children[1].getAttribute("href"), "/tools/safe/");
+  assert.equal(calls, 2);
+});
+
+test("without popovers the control links directly to the tool index", () => {
+  const host = fixture({ native: false });
+  mountLauncher(host, webHref("?lang=en#private"), () => assert.fail("must not fetch"));
+  const [link] = host.children;
+  assert.equal(link.name, "a");
+  assert.equal(link.getAttribute("href"), "/tools/?lang=en");
+  assert.equal(link.getAttribute("aria-label"), "All tools");
+});

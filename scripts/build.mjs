@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { CATEGORIES, LANGS, loadContent } from "./content.mjs";
+import { buildLauncherData } from "./launcher-data.mjs";
 
 const { site, projects, messages } = await loadContent();
 
@@ -183,6 +184,7 @@ ${urls.join("\n")}
 const output = workers ? "dist-worker/assets" : "dist";
 await rm(workers ? "dist-worker" : "dist", { recursive: true, force: true });
 await cp("src/static", output, { recursive: true });
+await buildLauncherData(output, projects);
 if (workers) {
   // Only the default page is public as a static HTML file. The Worker owns access to English.
   await writeFile(`${output}/index.html`, page("ko"));
