@@ -2,13 +2,13 @@
 
 subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 프로젝트를 한곳에서 둘러보는 사이트입니다. 반복 업무에 쓸 도구를 찾거나, 채용·협업을 검토하며 만든 결과물을 살펴볼 수 있습니다.
 
-[프로젝트 둘러보기](https://subproject.kr/) · [English](https://subproject.kr/en/)
+[프로젝트 둘러보기](https://subproject.kr/) · [English](https://subproject.kr/?lang=en)
 
-- **VideoReady**로 브라우저에서 영상 용량을 줄이거나 MP4로 변환할 수 있습니다.
-- **Wakeup**으로 브라우저에서 화면이 꺼지거나 잠기지 않게 할 수 있습니다.
+- [**VideoReady**](https://subproject.kr/tools/videoready/)로 브라우저에서 영상 용량을 줄이거나 MP4로 변환할 수 있습니다.
+- [**Wakeup**](https://subproject.kr/tools/wakeup/)으로 브라우저에서 화면이 꺼지거나 잠기지 않게 할 수 있습니다.
 - **요즘 AI 팀원 관리방법**에서 AI에 일을 맡기고 결과를 검수하는 방법을 상황별로 찾아볼 수 있습니다.
 
-프로젝트 목록은 관심 있는 분류로 좁혀 볼 수 있습니다. 각 항목에 **열기** 링크가 있으면 도구나 자료를 바로 이용할 수 있고, **GitHub** 링크가 있으면 저장소를 볼 수 있습니다. 채용·협업 제안은 홈페이지 하단 **사람들**의 이메일로 보낼 수 있습니다.
+[모든 도구](https://subproject.kr/tools/)에는 [Simple Light](https://subproject.kr/tools/simple-light/)와 [TrackTXT](https://subproject.kr/tools/tracktxt/)도 있습니다. 프로젝트 목록은 관심 있는 분류로 좁혀 볼 수 있습니다. 각 항목에 **열기** 링크가 있으면 도구나 자료를 바로 이용할 수 있고, **GitHub** 링크가 있으면 저장소를 볼 수 있습니다. 채용·협업 제안은 홈페이지 하단 **사람들**의 이메일로 보낼 수 있습니다.
 
 ## 실행
 
@@ -29,11 +29,11 @@ npm run check   # 빌드 및 검사, 테스트
 
 ## 배포
 
-홈페이지는 GitHub와 연결된 Cloudflare Pages에서 배포합니다. 빌드 명령은 `npm run build`, 출력 폴더는 `dist`입니다. [브랜치별 배포 흐름](AGENTS.md#브랜치-운영) · [ysm-skills의 Cloudflare Pages 가이드](https://github.com/yimsemin/ysm-skills/blob/main/docs/cloudflare-pages.md)
+운영 홈페이지 `subproject.kr`은 Cloudflare Worker `subproject-root`에서 제공하며 `npm run build:workers`로 빌드합니다. 기존 Cloudflare Pages 프로젝트는 복구용으로 유지하며, Pages 빌드는 `npm run build`, 출력은 `dist`입니다. [브랜치별 배포 흐름](AGENTS.md#브랜치-운영) · [Workers 전환 및 복구 기록](docs/cloudflare-cutover.md)
 
-### Workers 언어 전환 미리보기
+### Workers 빌드와 미리보기
 
-Pages용 `npm run build`와 출력 디렉터리 `dist`는 기존 동작과 복구용으로 유지한다. Workers는 `npm run build:workers`로 별도 산출물을 만들고, 영어 HTML은 공개 정적 파일로 올리지 않고 Worker에 넣는다. 미리보기에서는 `/`가 기본 한국어 주소이고 `/?lang=en`이 영어 주소다. 기존 `/en/` 계열 주소는 다른 쿼리를 보존하며 302로 새 주소에 연결한다. Worker 버전 검증 전에는 운영 주소를 바꾸지 않는다.
+Pages용 `npm run build`와 출력 디렉터리 `dist`는 기존 동작과 복구용으로 유지한다. Workers는 `npm run build:workers`로 별도 산출물을 만들고, 영어 HTML은 공개 정적 파일로 올리지 않고 Worker에 넣는다. Workers에서는 `/`가 기본 한국어 주소이고 `/?lang=en`이 영어 주소다. 기존 `/en/` 계열 주소는 다른 쿼리를 보존하며 302로 새 주소에 연결한다. Worker 버전 검증 전에는 운영 주소를 바꾸지 않는다.
 
 ```sh
 npm run check                   # Pages와 Workers 빌드 및 검사

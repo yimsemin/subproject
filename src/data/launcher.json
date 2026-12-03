@@ -3,6 +3,40 @@
     "id": "wakeup",
     "path": "/tools/wakeup/",
     "english": true,
-    "related": []
+    "related": [
+      "simple-light",
+      "videoready",
+      "tracktxt"
+    ]
+  },
+  {
+    "id": "simple-light",
+    "path": "/tools/simple-light/",
+    "english": true,
+    "related": [
+      "wakeup",
+      "videoready",
+      "tracktxt"
+    ]
+  },
+  {
+    "id": "videoready",
+    "path": "/tools/videoready/",
+    "english": true,
+    "related": [
+      "tracktxt",
+      "simple-light",
+      "wakeup"
+    ]
+  },
+  {
+    "id": "tracktxt",
+    "path": "/tools/tracktxt/",
+    "english": false,
+    "related": [
+      "videoready",
+      "wakeup",
+      "simple-light"
+    ]
   }
 ]
