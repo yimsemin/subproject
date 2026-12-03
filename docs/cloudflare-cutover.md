@@ -26,3 +26,11 @@
 5. **도구는 하나씩 전환한다.** 새 주소의 새로고침, 공유 주소, 구주소 연결을 도구별로 확인한다. Wakeup은 설치·오프라인 범위·작은 창 타이머·단축키까지, Uthabiti는 Enka API까지 검증한다. 기존 설치본 또는 외부 API 사용자가 있으면 HTML 리디렉션을 일괄 적용하지 않는다.
 
 운영 반영을 확인할 때는 PR·커밋, Worker 버전, 적용한 도메인/Route, 확인 시각과 복구 결과를 이 문서에 업데이트한다. 비밀값과 토큰은 적지 않는다.
+
+## 운영 전환 결과
+
+- 2026-12-03: 루트 `subproject.kr`을 정적 Worker `subproject-root`의 Custom Domain으로 등록했다. 운영 버전은 `92650c89-bde7-4862-aed0-e7619184454a`이며 첫 작업 범위는 기존 `/`와 `/en/` 호환 이전이다.
+- 기존 CNAME과 충돌해 직접 등록과 Wrangler 교체 방식은 적용되지 않았다. Pages 프로젝트의 루트 도메인 연결을 제거하니 기존 Pages CNAME도 제거됐고, 새 Worker에 루트 도메인을 등록했다. Pages 프로젝트 `subprojectkr`와 이전 배포, 메일 레코드, 도구들의 서브도메인은 유지했다.
+- 루트의 한국어·영어·맞춤 404와 Wakeup·Uthabiti의 기존 주소 동작을 확인했다. `robots.txt`는 Cloudflare가 관리 규칙을 추가하므로 프리뷰와 바이트 일치 대신 사이트맵 및 의도한 수집 규칙이 유지되는지 확인한다.
+- 복구가 필요하면 새 Worker에서 루트 Custom Domain을 제거하고, Pages 프로젝트에 `subproject.kr` 도메인을 다시 연결한다. Pages가 CNAME을 만들지 않았으면 프록시된 CNAME `subproject.kr` → `subprojectkr.pages.dev`를 복원한다. 기존 Pages 프로젝트를 삭제하지 않는다.
+- 영어 쿼리 전환과 도구 경로 연결은 이번에 적용하지 않았다. 언어 전환 전에는 Worker를 실행하는 루트 요청량과 요금제 한도를 확인한다.
