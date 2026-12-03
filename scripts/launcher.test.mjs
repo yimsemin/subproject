@@ -24,6 +24,27 @@ test("registry is opt-in and publishes no private fields", async () => {
   }
 });
 
+test("published launcher links only the four tool paths and localizes supported destinations", async () => {
+  const data = JSON.parse(await readFile("dist-worker/assets/_shared/launcher/tools-v1.json", "utf8"));
+  const tools = [
+    ["wakeup", "Wakeup", ["simple-light", "videoready", "tracktxt"]],
+    ["simple-light", "Simple Light", ["wakeup", "videoready", "tracktxt"]],
+    ["videoready", "VideoReady", ["tracktxt", "simple-light", "wakeup"]],
+    ["tracktxt", "TrackTXT", ["videoready", "wakeup", "simple-light"]],
+  ];
+  assert.deepEqual(data.tools.map(({ id, path }) => [id, path]), tools.map(([id]) => [id, `/tools/${id}/`]));
+  for (const [id, name, related] of tools) {
+    assert.equal(launcherTools(data, id, "ko").current, name);
+    assert.equal(launcherTools(data, id, "en").current, name);
+    for (const locale of ["ko", "en"]) {
+      const model = launcherTools(data, id, locale);
+      assert.deepEqual(model.related.map(({ href }) => href), related.map((target) => (
+        `/tools/${target}/${locale === "en" && target !== "tracktxt" ? "?lang=en" : ""}`
+      )));
+    }
+  }
+});
+
 test("registry rejects related references and unsafe targets", () => {
   for (const path of ["//evil.test/", "/tools/../", "/a/?password=x", "/tools/%5c/"]) {
     assert.throws(() => generateLauncherData([tool("wake", { path })], [project("wake")]));
