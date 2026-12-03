@@ -37,7 +37,7 @@ test("legacy English paths redirect only safe methods and preserve other query p
 });
 
 test("only exact mount roots get a temporary slash-preserving redirect", () => {
-  for (const path of ["/tools", "/pptx"]) {
+  for (const path of ["/tools", "/pptx", "/blockplan", "/estipdf"]) {
     for (const method of ["GET", "HEAD"]) {
       const response = worker.fetch(request(`${path}?lang=en&x=1&x=2`, method), env);
       assert.equal(response.status, 307);
@@ -66,4 +66,26 @@ test("portfolio links pass English only to opted-in bilingual tools", async () =
   }
   assert.ok(ko.has(`${origin}/pptx/`), "PPTX is not opted in");
   assert.deepEqual(en, ko, "all other project links must remain unchanged");
+});
+
+test("robots restricts only mounted EstiPDF and grants a single exact guide exception", async () => {
+  const expected = [
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /estipdf/",
+    "",
+    "User-agent: ChatGPT-User",
+    "User-agent: Claude-User",
+    "User-agent: Perplexity-User",
+    "User-agent: Meta-ExternalFetcher",
+    "Allow: /",
+    "Disallow: /estipdf/",
+    "Allow: /estipdf/ai-guide.md$",
+    "",
+    `Sitemap: ${origin}/sitemap.xml`,
+    "",
+  ].join("\n");
+  for (const file of ["dist/robots.txt", "dist-worker/assets/robots.txt"]) {
+    assert.equal(await readFile(file, "utf8"), expected, file);
+  }
 });

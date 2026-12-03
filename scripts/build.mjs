@@ -212,5 +212,21 @@ if (workers) {
 }
 await writeFile(`${output}/404.html`, notFound());
 await writeFile(`${output}/sitemap.xml`, sitemap());
-await writeFile(`${output}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site.origin}/sitemap.xml\n`);
+// Preserve the standalone editor's crawl policy on its mounted subtree only.
+await writeFile(`${output}/robots.txt`, [
+  "User-agent: *",
+  "Allow: /",
+  "Disallow: /estipdf/",
+  "",
+  "User-agent: ChatGPT-User",
+  "User-agent: Claude-User",
+  "User-agent: Perplexity-User",
+  "User-agent: Meta-ExternalFetcher",
+  "Allow: /",
+  "Disallow: /estipdf/",
+  "Allow: /estipdf/ai-guide.md$",
+  "",
+  `Sitemap: ${site.origin}/sitemap.xml`,
+  "",
+].join("\n"));
 console.log(`built: ${listed.length} projects x ${LANGS.length} languages -> ${output}/`);
