@@ -64,7 +64,11 @@ test("portfolio links pass English only to opted-in bilingual tools", async () =
     assert.ok(en.delete(`${link}?lang=en`), link);
     ko.delete(link);
   }
+  const uthabiti = `${origin}/uthabiti/`;
+  assert.ok(ko.delete(uthabiti), "Uthabiti uses its canonical URL in Korean");
+  assert.ok(en.delete(`${uthabiti}?lang=en`), "Uthabiti carries English from the English catalog");
   assert.ok(ko.has(`${origin}/pptx/`), "PPTX is not opted in");
+  assert.ok(ko.has(`${origin}/tools/tracktxt/`), "TrackTXT is not opted in");
   assert.deepEqual(en, ko, "all other project links must remain unchanged");
 });
 
