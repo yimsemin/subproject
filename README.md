@@ -31,12 +31,12 @@ npm run check   # 빌드 및 검사, 테스트
 
 홈페이지는 GitHub와 연결된 Cloudflare Pages에서 배포합니다. 빌드 명령은 `npm run build`, 출력 폴더는 `dist`입니다. [브랜치별 배포 흐름](AGENTS.md#브랜치-운영) · [ysm-skills의 Cloudflare Pages 가이드](https://github.com/yimsemin/ysm-skills/blob/main/docs/cloudflare-pages.md)
 
-### Workers 호환성 미리보기
+### Workers 언어 전환 미리보기
 
-기존 Pages 배포와 공개 주소는 유지한다. 이 미리보기는 같은 `dist`를 Workers Static Assets로 제공해 호환성을 확인하는 용도다. `/en/`의 주소, 사이트맵 및 정적 파일은 변경하지 않는다.
+Pages용 `npm run build`와 출력 디렉터리 `dist`는 기존 동작과 복구용으로 유지한다. Workers는 `npm run build:workers`로 별도 산출물을 만들고, 영어 HTML은 공개 정적 파일로 올리지 않고 Worker에 넣는다. 미리보기에서는 `/`가 기본 한국어 주소이고 `/?lang=en`이 영어 주소다. 기존 `/en/` 계열 주소는 다른 쿼리를 보존하며 302로 새 주소에 연결한다. Worker 버전 검증 전에는 운영 주소를 바꾸지 않는다.
 
 ```sh
-npm run check
+npm run check                   # Pages와 Workers 빌드 및 검사
 npm exec --yes --package wrangler@4.170.0 -- wrangler dev --local --ip 127.0.0.1 --port 8787
 # 다른 터미널에서
 node scripts/check-workers-preview.mjs http://127.0.0.1:8787
@@ -52,3 +52,5 @@ npm exec --yes --package wrangler@4.170.0 -- wrangler versions upload --config w
 ```
 
 반환된 버전 URL에 같은 검사를 실행한다. `wrangler versions deploy`나 `wrangler triggers deploy`는 실행하지 않으며, 운영 Pages, Custom Domain, Route 및 DNS를 변경하지 않는다.
+
+운영 전환 및 복구 기준은 [Workers 전환 기록](docs/cloudflare-cutover.md)을 따른다.

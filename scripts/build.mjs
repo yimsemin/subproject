@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { CATEGORIES, LANGS, loadContent } from "./content.mjs";
 
 const { site, projects, messages } = await loadContent();
@@ -12,7 +12,8 @@ const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => {
   return values[key];
 });
 
-const base = (lang) => (lang === "ko" ? "/" : `/${lang}/`);
+const workers = process.argv.includes("--workers");
+const base = (lang) => (lang === "ko" ? "/" : workers ? "/?lang=en" : `/${lang}/`);
 const canonical = (lang) => `${site.origin}${base(lang)}`;
 const otherLang = (lang) => LANGS.find((l) => l !== lang);
 
@@ -179,14 +180,27 @@ ${urls.join("\n")}
 `;
 }
 
-await rm("dist", { recursive: true, force: true });
-await cp("src/static", "dist", { recursive: true });
-for (const lang of LANGS) {
-  const dir = lang === "ko" ? "dist" : `dist/${lang}`;
-  await mkdir(dir, { recursive: true });
-  await writeFile(`${dir}/index.html`, page(lang));
+const output = workers ? "dist-worker/assets" : "dist";
+await rm(workers ? "dist-worker" : "dist", { recursive: true, force: true });
+await cp("src/static", output, { recursive: true });
+if (workers) {
+  // Only the default page is public as a static HTML file. The Worker owns access to English.
+  await writeFile(`${output}/index.html`, page("ko"));
+  const [rule, ...lines] = (await readFile("src/static/_headers", "utf8")).trim().split(/\r?\n/);
+  if (rule !== "/*" || lines.some((line) => !/^\s+[\w-]+: .+/.test(line))) {
+    throw new Error("Worker HTML headers require a single /* rule in src/static/_headers");
+  }
+  const headers = Object.fromEntries(lines.map((line) => line.trim().split(/: (.+)/, 2)));
+  await writeFile("dist-worker/english.mjs",
+    `export const html = ${JSON.stringify(page("en"))};\nexport const headers = ${JSON.stringify(headers)};\n`);
+} else {
+  for (const lang of LANGS) {
+    const dir = lang === "ko" ? output : `${output}/${lang}`;
+    await mkdir(dir, { recursive: true });
+    await writeFile(`${dir}/index.html`, page(lang));
+  }
 }
-await writeFile("dist/404.html", notFound());
-await writeFile("dist/sitemap.xml", sitemap());
-await writeFile("dist/robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${site.origin}/sitemap.xml\n`);
-console.log(`built: ${listed.length} projects x ${LANGS.length} languages -> dist/`);
+await writeFile(`${output}/404.html`, notFound());
+await writeFile(`${output}/sitemap.xml`, sitemap());
+await writeFile(`${output}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site.origin}/sitemap.xml\n`);
+console.log(`built: ${listed.length} projects x ${LANGS.length} languages -> ${output}/`);
