@@ -73,6 +73,19 @@ for (const path of ["/en", "/en/", "/en/index", "/en/index.html"]) {
   console.log(`OK ${path} → /?lang=en with other parameters preserved`);
 }
 
+for (const path of ["/blockplan", "/estipdf"]) {
+  const query = "?lang=en&tag=1&tag=2";
+  for (const method of ["GET", "HEAD"]) {
+    const response = await get(path + query, method);
+    assert.equal(response.status, 307, `${method} ${path}`);
+    assert.equal(response.headers.get("location"), `${path}/${query}`);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
+  const neighbor = await get(`${path}-neighbor/`);
+  assert.equal(neighbor.status, 404, `${path}-neighbor/`);
+  console.log(`OK ${path} normalizes only the exact mount root`);
+}
+
 const head = await get("/?lang=en", "HEAD");
 assert.equal(head.status, 200);
 assert.equal(head.headers.get("content-language"), "en");
