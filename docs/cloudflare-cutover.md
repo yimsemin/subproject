@@ -83,7 +83,14 @@
 
 - 2026-12-03 14:34 UTC 전후: TrackTXT를 `/tools/tracktxt/`에서 별도 Worker에 연결했다. 새 주소와 구주소의 변환 API에서 실제 공개 Spotify 입력 응답을 확인했다. 구주소의 공유 주소와 API는 그대로 운영하며, TrackTXT 링크에는 영어 쿼리를 붙이지 않는다.
 - 2026-12-03 14:39 UTC 전후: Uthabiti를 `/uthabiti/`에서 별도 Worker에 연결했다. 격리 환경에서 합성 입력으로 Enka 연결 동작을 시험했고, 운영에서는 별도로 승인받은 표본으로 업스트림 HTTP 200과 가져올 수 있는 응답을 확인했다. 포트폴리오 영어 목록의 Uthabiti 링크는 `?lang=en`을 전달한다.
-- 두 서비스의 구주소와 DNS는 유지했고, 기존 주소에 리디렉션을 걸지 않았다. 문제가 생기면 해당 서비스의 정확한 Route 한 건만 제거하고 구주소를 확인한다. TrackTXT의 Route를 제거하면 `/tools/*`에 다시 매칭될 수 있으므로 카탈로그에서도 TrackTXT 링크를 구주소로 되돌려야 하는지 확인한다.
+- 두 서비스의 구주소와 DNS는 유지했고, 기존 주소에 리디렉션을 걸지 않았다. Uthabiti의 이전 서브도메인에 저장된 보유 장비와 스냅샷은 새 주소로 자동 이전되지 않으며, 이전 데이터는 기존 주소에서 열 수 있다. 문제가 생기면 해당 서비스의 정확한 Route 한 건만 제거하고 구주소를 확인한다. TrackTXT의 Route를 제거하면 `/tools/*`에 다시 매칭될 수 있으므로 카탈로그에서도 TrackTXT 링크를 구주소로 되돌려야 하는지 확인한다.
+
+### 최종 카탈로그와 도구 모음 배포 검증
+
+- 루트 Worker의 최종 운영 버전은 `4268a8dd-11c6-4a63-bcbd-c110249a9bee`다. 한국어·영어 카탈로그, 구 영어 주소의 쿼리 보존, Uthabiti·BlockPlan·EstiPDF의 슬래시 없는 주소, EstiPDF 수집 규칙을 확인했다. 이 배포만 되돌릴 때는 `0a572d6f-5d49-4f0d-bee4-4f7362dd7938`을 사용한다.
+- 도구 모음 Worker의 최종 운영 버전은 `16b5989a-4182-447b-9ff8-99f6b953a377`이다. 이 배포만 되돌릴 때는 직전 운영 버전 `06315439-b100-4243-81bf-b0f2d048fa12`를 사용한다. 루트, 개별 도구 Route, 기존 주소를 변경하지 않는다.
+- VideoReady 소스를 바꾸지 않았는데도 도구 모음 재빌드에서 JavaScript 파일 두 개의 이름이 달라졌다. 기존 탭이나 캐시에서 이전 모듈을 사용하다가 AAC 대체 인코더를 나중에 불러오면 이전 청크에서 404가 날 수 있다. 이전 운영의 두 모듈을 새 파일들과 함께 배포 버전에 넣고, 운영에서 기존·신규 모듈 네 개가 각각 운영 원본 및 검증 빌드와 일치하는지 SHA-256으로 확인했다. 파일명이 바뀐 원인은 확인하지 못했다.
+- 다음 도구 모음 배포에서도 새 탭과 기존 탭이 참조하는 JavaScript를 각각 따라가 늦게 불러오는 청크까지 프리뷰에서 확인한 뒤 운영으로 전환한다. 이전 파일 제거는 이전 경로를 참조하는 탭과 캐시가 더 이상 영향을 받지 않는다고 확인한 뒤 검토한다.
 
 ### 운영 도구 경로 목록
 
@@ -91,7 +98,7 @@
 
 | 도구 | 경로 | Zone Route → Worker | 확인 버전 |
 | --- | --- | --- | --- |
-| Wakeup | `/tools/wakeup/` | `subproject.kr/tools/*` → `subproject-tools` | `e7e44b1d-6552-4668-93e8-287f9fe56782` |
+| Wakeup | `/tools/wakeup/` | `subproject.kr/tools/*` → `subproject-tools` | `16b5989a-4182-447b-9ff8-99f6b953a377` |
 | Simple Light | `/tools/simple-light/` | `subproject.kr/tools/*` → `subproject-tools` | 같은 버전 |
 | VideoReady | `/tools/videoready/` | `subproject.kr/tools/*` → `subproject-tools` | 같은 버전 |
 | _최종.pptx | `/pptx/` | `subproject.kr/pptx/*` → `subproject-pptx` | `96694740-155f-4544-952c-a689568754d0` |
