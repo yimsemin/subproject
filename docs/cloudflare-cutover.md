@@ -61,3 +61,20 @@
 - 미리보기에서는 실제 동영상으로 웹·CLI 변환을 시험했다. 운영 전환 뒤에는 응답, 배포 파일과 보안 헤더를 확인했으며 전체 동영상 변환을 다시 수행하지는 않았다.
 - [기존 VideoReady 주소](https://videoready.subproject.kr/), Wakeup과 Simple Light, _최종.pptx의 새 주소와 구주소가 모두 계속 응답했다. [도구 모음 PR #7](https://github.com/yimsemin/subproject-tools/pull/7)과 [PR #8](https://github.com/yimsemin/subproject-tools/pull/8) 반영 후 원본 `main`이 조상으로 남았음을 확인했다. 원본의 71개 커밋을 보존했다.
 - 도구 모음 배포에 문제가 생기면 그 Worker만 이전 버전 `59b43cf3-60ba-4fcb-ad68-93d77f657513`로 복구한다. 루트와 _최종.pptx 라우트 및 기존 도구 호스트는 변경하지 않는다. 복구 후 카탈로그·Wakeup·Simple Light와 VideoReady 구주소를 다시 확인한다.
+
+### BlockPlan·EstiPDF 편집기 경로 전환
+
+- 소개 페이지나 iframe이 아니라 정적 자산을 각 경로에서 제공하는 실제 편집기다. 소스는 BlockPlan [개발 PR #35](https://github.com/yimsemin/blockplan/pull/35)·[운영 PR #36](https://github.com/yimsemin/blockplan/pull/36), EstiPDF [개발 PR #28](https://github.com/yimsemin/estiPDF/pull/28)·[운영 PR #29](https://github.com/yimsemin/estiPDF/pull/29)에 반영했다. 앞선 방식의 BlockPlan #34와 EstiPDF #27은 채택하지 않았다.
+- BlockPlan은 IndexedDB `blockplan` 버전 1의 `draft/current`로 임시 도면을, EstiPDF는 `estipdf.sheet`로 회사 시트 설정을 저장한다. 이 저장 키는 이름 충돌을 피하기 위한 것이며, 같은 출처의 앱 사이의 접근 권한을 분리하지 않는다. 이전 서브도메인에 있는 브라우저 저장 데이터는 새 경로로 자동 이전하지 않는다.
+- 프리뷰에서는 개인 데이터 없이 합성 자료로 BlockPlan 도면의 새로고침 후 복구, EstiPDF의 새로고침과 저장 설정 재열기를 확인했다. 기존 Pages와 DNS는 유지하고, 기존 서브도메인 리디렉션이나 포트폴리오 공개 설정 변경은 이 전환에 넣지 않는다.
+
+2026-12-03 14:13 UTC 기준으로 두 편집기의 운영 응답을 확인했다. 루트 Worker `subproject-root`는 버전 `f759e962-39f0-44e5-8b72-b4d57be346d0`를 100% 운영한다. [루트 경로·수집 규칙 변경 PR #46](https://github.com/yimsemin/subproject/pull/46), [운영 반영 PR #47](https://github.com/yimsemin/subproject/pull/47)에서 변경 내용을 확인한다.
+
+| 편집기 | 연결한 Zone Route와 대상 | 운영 검증 |
+| --- | --- | --- |
+| [BlockPlan](https://subproject.kr/blockplan/) | `subproject.kr/blockplan/*` → `subproject-blockplan`, 버전 `697e61ac-e6fc-4087-bba6-e46a23ac06ce` | 편집기와 도면 설정에 쓰는 별도 HTML, WASM이 검증한 빌드와 일치했다. 슬래시 없는 주소와 .html 구주소는 중복 쿼리 값을 보존하는 307, 이웃 경로는 404였다. |
+| [EstiPDF](https://subproject.kr/estipdf/) | `subproject.kr/estipdf/*` → `subproject-estipdf`, 버전 `cf17719a-4e07-40cf-b94f-ca4d21060486` | `/estipdf/?tool=setup`과 안내 문서가 검증한 빌드와 일치했고, Markdown·OTF 응답 형식과 Google Sheets에 한정된 연결 정책, `no-referrer`·`noindex`를 확인했다. `_headers` 설정 파일은 공개되지 않았다. 슬래시 없는 주소는 중복 쿼리 값을 보존하는 307, 이웃 경로는 404였다. |
+
+- 기존 [BlockPlan 주소](https://blockplan.subproject.kr/)와 [EstiPDF 주소](https://estipdf.subproject.kr/), Wakeup은 계속 응답했다. EstiPDF의 기존 Pages 운영·프리뷰 배포와 링크를 유지했다.
+- 루트 `robots.txt`는 기존 사이트맵을 유지한다. `/estipdf/`만 수집 제한을 적용하고, ChatGPT-User·Claude-User·Perplexity-User·Meta-ExternalFetcher에만 정확한 `/estipdf/ai-guide.md` 예외를 제공한다. 이 규칙은 접근 권한을 강제하거나 기존 호스트의 정책을 바꾸지 않는다.
+- 편집기 연결을 되돌릴 때는 문제 있는 앱의 정확한 Zone Route 한 건만 제거하고 기존 서브도메인 응답을 확인한다. 다른 편집기 Route, 루트 Custom Domain, Pages와 DNS는 건드리지 않는다. 루트 Worker 자체를 이전 버전 `c86f3068-d163-47f4-99e7-08fa8f1494d6`으로 되돌려야 한다면, 먼저 EstiPDF의 수집 규칙을 유지할 방법을 확인한다. 동일 규칙을 유지할 수 없다면 EstiPDF Route를 먼저 제거한다.
