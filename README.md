@@ -30,3 +30,16 @@ npm run check   # 빌드 및 검사, 테스트
 ## 배포
 
 홈페이지는 GitHub와 연결된 Cloudflare Pages에서 배포합니다. 빌드 명령은 `npm run build`, 출력 폴더는 `dist`입니다. [브랜치별 배포 흐름](AGENTS.md#브랜치-운영) · [ysm-skills의 Cloudflare Pages 가이드](https://github.com/yimsemin/ysm-skills/blob/main/docs/cloudflare-pages.md)
+
+### Workers 호환성 미리보기
+
+기존 Pages 배포와 공개 주소는 유지한다. 이 미리보기는 같은 `dist`를 Workers Static Assets로 제공해 호환성을 확인하는 용도다. `/en/`의 주소, 사이트맵 및 정적 파일은 변경하지 않는다.
+
+```sh
+npm run check
+npm exec --yes --package wrangler@4.170.0 -- wrangler dev --local --ip 127.0.0.1 --port 8787
+# 다른 터미널에서
+node scripts/check-workers-preview.mjs http://127.0.0.1:8787
+```
+
+Cloudflare 권한이 있는 계정에서만 `wrangler versions upload`로 검증용 버전을 올린다. 반환된 버전 URL에 같은 검사를 실행한다. 이 단계에서는 운영 배포 명령을 실행하거나 Custom Domain, Route, DNS를 변경하지 않는다.
