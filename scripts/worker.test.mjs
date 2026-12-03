@@ -37,7 +37,7 @@ test("legacy English paths redirect only safe methods and preserve other query p
 });
 
 test("only exact mount roots get a temporary slash-preserving redirect", () => {
-  for (const path of ["/tools", "/pptx", "/blockplan", "/estipdf"]) {
+  for (const path of ["/tools", "/pptx", "/blockplan", "/estipdf", "/uthabiti"]) {
     for (const method of ["GET", "HEAD"]) {
       const response = worker.fetch(request(`${path}?lang=en&x=1&x=2`, method), env);
       assert.equal(response.status, 307);
