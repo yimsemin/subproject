@@ -19,6 +19,7 @@ const types = {
   ".webp": "image/webp",
   ".jpg": "image/jpeg",
   ".xml": "application/xml",
+  ".json": "application/json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
 };
 
@@ -81,7 +82,7 @@ function rebuild() {
   });
 }
 if (live) {
-  for (const target of ["../src", "./build.mjs", "./content.mjs"]) {
+  for (const target of ["../src", "./build.mjs", "./content.mjs", "./launcher-data.mjs"]) {
     watch(fileURLToPath(new URL(target, import.meta.url)), { recursive: true }, () => {
       clearTimeout(timer);
       timer = setTimeout(rebuild, 150);

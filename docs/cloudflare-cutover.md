@@ -1,0 +1,42 @@
+# subproject.kr Workers 전환 기록
+
+## 이 저장소가 관리하는 범위
+
+- `subproject`: 루트 포트폴리오, 언어 URL, 공용 런처 코드·공개 목록과 도메인 경로 계약을 관리한다.
+- `subproject-tools`: `/tools/` 카탈로그와 단위 작업형 도구를 운영한다. Wakeup부터 검증한다.
+- 목적형 제품은 독립 저장소와 배포를 유지할 수 있다. Uthabiti는 `/uthabiti/` 후보이며 아직 기존 주소를 유지한다. TrackTXT는 기존 공유 주소와 API의 호환성을 검증할 때까지 별도 운영한다.
+
+훅은 `git config core.hooksPath .githooks`로 활성화하고, 작업 브랜치에서 저장소 검사를 통과시킨다. 이 저장소는 작업 PR을 `develop`에 squash하고 `develop` → `main`은 merge commit으로 병합한다. 새 도구 저장소로 원본 Git 이력을 들여오는 PR에는 이 저장소의 squash 절차를 적용하지 않는다.
+
+## 전환 기준점
+
+| 대상 | 확인 결과 |
+| --- | --- |
+| 운영 루트 | `subproject.kr` → 프록시된 `subprojectkr.pages.dev`. Pages 운영은 `main`, `npm run build` → `dist`. |
+| 기존 도구 주소 | Wakeup, Uthabiti, TrackTXT는 각각 프록시된 별도 Pages 연결을 유지한다. |
+| Zone 경로 | 사전 점검 당시 Workers Route와 Single Redirects가 없었다. 작업 직전 다시 확인한다. Bulk Redirects, Page Rules, 앱 내부 동작을 이 결과로 단정하지 않는다. |
+| 격리 검증 | `subproject-root-preview`는 운영 도메인이나 Route에 연결하지 않는다. 운영 주소의 한국어·영어 화면 및 맞춤 404를 브라우저에서 확인했다. 격리 버전에서 `scripts/check-workers-preview.mjs`로 HTTP 9건을 통과했다. |
+
+## 단계와 중단 기준
+
+1. **배포 기반만 이전한다.** 새로운 Worker 버전에서 기존 `/`·`/en/`과 사이트맵·정적 파일·리디렉션·맞춤 404가 동일해야 한다. 이 단계에서 언어 쿼리나 도구 경로를 함께 바꾸지 않는다.
+2. **운영 Route 시험.** 적용 직전 Pages Custom Domain, DNS 레코드와 프록시 설정, Routes, 기존 규칙, 현재 운영 커밋을 기록한다. 별도 승인 후에만 정확한 호스트 `subproject.kr/*`를 지정하고 기존 Pages 도메인과 DNS는 그대로 둔다. 실제 도메인의 핵심 URL과 기존 도구 두 곳 이상을 확인한다. 예상과 다른 상태, 페이지, 링크가 하나라도 확인되면 이번에 추가한 Route를 제거하고 Pages로 복구됐는지 확인한다.
+3. **최종 연결 이전.** 임시 Route 시험 통과와 별도 승인 후에만 Worker Custom Domain 연결을 검토한다. 기존 Pages 프로젝트와 되돌릴 DNS 설정은 보존한다. 최종 연결 이후 문제가 나면 Worker Custom Domain을 제거하고 기록한 Pages 연결과 DNS를 복구한다.
+4. **주소 구조 변경은 별도 배포로 한다.** 영어는 `?lang=en`으로 통일하되 첫 응답부터 영어 HTML이어야 한다. 기존 `/en/`은 302부터 검증하며 다른 쿼리 값을 보존한다. 언어 캐시가 섞이지 않고 검색 메타데이터가 새 주소를 가리키면 안정화 이후 영구 연결을 검토한다.
+5. **도구는 하나씩 전환한다.** 새 주소의 새로고침, 공유 주소, 구주소 연결을 도구별로 확인한다. Wakeup은 설치·오프라인 범위·작은 창 타이머·단축키까지, Uthabiti는 Enka API까지 검증한다. 기존 설치본 또는 외부 API 사용자가 있으면 HTML 리디렉션을 일괄 적용하지 않는다.
+
+운영 반영을 확인할 때는 PR·커밋, Worker 버전, 적용한 도메인/Route, 확인 시각과 복구 결과를 이 문서에 업데이트한다. 비밀값과 토큰은 적지 않는다.
+
+## 운영 전환 결과
+
+- 2026-12-03: 루트 `subproject.kr`을 정적 Worker `subproject-root`의 Custom Domain으로 등록했다. 운영 버전은 `92650c89-bde7-4862-aed0-e7619184454a`이며 첫 작업 범위는 기존 `/`와 `/en/` 호환 이전이다.
+- 기존 CNAME과 충돌해 직접 등록과 Wrangler 교체 방식은 적용되지 않았다. Pages 프로젝트의 루트 도메인 연결을 제거하니 기존 Pages CNAME도 제거됐고, 새 Worker에 루트 도메인을 등록했다. Pages 프로젝트 `subprojectkr`와 이전 배포, 메일 레코드, 도구들의 서브도메인은 유지했다.
+- 루트의 한국어·영어·맞춤 404와 Wakeup·Uthabiti의 기존 주소 동작을 확인했다. `robots.txt`는 Cloudflare가 관리 규칙을 추가하므로 프리뷰와 바이트 일치 대신 사이트맵 및 의도한 수집 규칙이 유지되는지 확인한다.
+- 복구가 필요하면 새 Worker에서 루트 Custom Domain을 제거하고, Pages 프로젝트에 `subproject.kr` 도메인을 다시 연결한다. Pages가 CNAME을 만들지 않았으면 프록시된 CNAME `subproject.kr` → `subprojectkr.pages.dev`를 복원한다. 기존 Pages 프로젝트를 삭제하지 않는다.
+- 영어 쿼리 전환과 도구 경로 연결은 이번에 적용하지 않았다. 언어 전환 전에는 Worker를 실행하는 루트 요청량과 요금제 한도를 확인한다.
+
+### 영어 주소 전환
+
+- 2026-12-03: 현재 운영 Worker에 영어 쿼리를 제공하는 버전 `54728a46-6323-488e-a639-0717e43c5cfc`를 배포했다. Workers 요청량 검토 시 최근 24시간 계정 전체 요청은 약 3,290건, 기존 Worker 호출은 13건이었다. 루트 매칭 요청도 Worker 한도에 포함되므로 요청량이 크게 변하면 여유를 다시 확인한다.
+- 공개 영어 정본은 `/?lang=en`이다. 구주소는 다른 쿼리를 보존하는 302로 시작한다. 운영 응답이 안정된 뒤에만 영구 연결을 검토한다.
+- 영어 기능만 되돌릴 때는 루트 DNS를 건드리지 않고, 같은 운영 Worker의 이전 정적 버전 `92650c89-bde7-4862-aed0-e7619184454a`를 다시 배포한다. DNS·Pages 복구는 도메인 연결 자체를 되돌릴 때만 사용한다.

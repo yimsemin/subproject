@@ -1,0 +1,82 @@
+.sp-launcher {
+  color-scheme: light dark;
+  --sp-launcher-gap: 1rem;
+  --sp-launcher-offset: 0px;
+}
+
+.sp-launcher :where(.sp-launcher__control, .sp-launcher__panel) {
+  position: fixed;
+  right: calc(var(--sp-launcher-gap) + env(safe-area-inset-right, 0px));
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid GrayText;
+  border-radius: 0.75rem;
+  box-sizing: border-box;
+  font: normal 1rem/1.45 system-ui, sans-serif;
+}
+
+.sp-launcher .sp-launcher__control {
+  bottom: calc(var(--sp-launcher-gap) + var(--sp-launcher-offset) + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.sp-launcher .sp-launcher__icon {
+  display: grid;
+  grid-template-columns: repeat(3, 3px);
+  gap: 2px;
+}
+
+.sp-launcher .sp-launcher__icon > span {
+  display: block;
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sp-launcher .sp-launcher__panel {
+  inset: auto calc(var(--sp-launcher-gap) + env(safe-area-inset-right, 0px))
+    calc(var(--sp-launcher-gap) + var(--sp-launcher-offset) + env(safe-area-inset-bottom, 0px) + 52px) auto;
+  inline-size: min(16rem, calc(100vw - 2 * var(--sp-launcher-gap)));
+  max-block-size: calc(100vh - 84px);
+  overflow: auto;
+  margin: 0;
+  padding: 0.5rem;
+}
+
+.sp-launcher .sp-launcher__link {
+  display: block;
+  padding: 0.35rem 0.5rem;
+  color: LinkText;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.sp-launcher .sp-launcher__current,
+.sp-launcher .sp-launcher__related-title,
+.sp-launcher .sp-launcher__status {
+  font: inherit;
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.sp-launcher .sp-launcher__current {
+  font-weight: 700;
+}
+
+.sp-launcher .sp-launcher__related:not([hidden]) {
+  border-top: 1px solid GrayText;
+}
+
+.sp-launcher :where(.sp-launcher__control, .sp-launcher__link):focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 1px;
+}

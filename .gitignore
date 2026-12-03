@@ -3,6 +3,7 @@ node_modules/
 .venv/
 __pycache__/
 dist/
+dist-worker/
 coverage/
 .cache/
 
@@ -18,3 +19,6 @@ coverage/
 # 기타
 .DS_Store
 *.log
+
+# Cloudflare Workers local state
+.wrangler/

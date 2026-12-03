@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { html as englishHtml } from "../dist-worker/english.mjs";
+
+const input = process.argv[2];
+assert.ok(input, "Usage: node scripts/check-workers-preview.mjs <preview-url>");
+const base = new URL(input);
+assert.ok(["http:", "https:"].includes(base.protocol), "Use an HTTP(S) preview URL.");
+
+const cases = [
+  ["/", 200, "index.html", "text/html"],
+  ["/?lang=en", 200, null, "text/html"],
+  ["/?utm_source=preview&lang=en&x=1", 200, null, "text/html"],
+  ["/?lang=fr", 200, "index.html", "text/html"],
+  ["/?lang=en&lang=ko", 200, "index.html", "text/html"],
+  ["/", 200, "index.html", "text/html"],
+  ["/sitemap.xml", 200, "sitemap.xml", "xml"],
+  ["/robots.txt", 200, "robots.txt", "text/plain"],
+  ["/style.css", 200, "style.css", "text/css"],
+  ["/_shared/launcher/v1.css", 200, "_shared/launcher/v1.css", "text/css"],
+  ["/_shared/launcher/v1.js", 200, "_shared/launcher/v1.js", "javascript"],
+  ["/_shared/launcher/tools-v1.json", 200, "_shared/launcher/tools-v1.json", "application/json"],
+  ["/favicon.png", 200, "favicon.png", "image/png"],
+  ["/__missing_preview_route__/another/", 404, "404.html", "text/html"],
+  ["/english.mjs", 404, "404.html", "text/html"],
+  ["/en/not-a-page/", 404, "404.html", "text/html"],
+];
+
+const get = (path, method) => fetch(new URL(path, base), {
+  method,
+  redirect: "manual",
+  signal: AbortSignal.timeout(10_000),
+});
+const expectedCanonical = "https://subproject.kr/?lang=en";
+
+for (const [path, status, file, type] of cases) {
+  const response = await get(path);
+  assert.equal(response.status, status, path);
+  assert.ok(response.headers.get("content-type")?.includes(type), `${path}: content type`);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff", path);
+  assert.ok(response.headers.get("content-security-policy")?.includes("frame-ancestors 'none'"), path);
+  const body = Buffer.from(await response.arrayBuffer());
+  const expected = file
+    ? await readFile(new URL(`../dist-worker/assets/${file}`, import.meta.url))
+    : Buffer.from(englishHtml);
+  assert.deepEqual(body, expected, `${path}: response body`);
+  if (!file) {
+    assert.equal(response.headers.get("content-language"), "en", path);
+    assert.equal(response.headers.get("cache-control"), "no-store", path);
+    assert.ok(body.includes('<html lang="en">'), path);
+    assert.ok(body.includes(`rel="canonical" href="${expectedCanonical}"`), path);
+    assert.ok(body.includes(`hreflang="en" href="${expectedCanonical}"`), path);
+  } else if (file === "index.html") {
+    assert.ok(body.includes('<html lang="ko">'), path);
+    assert.ok(body.includes(`hreflang="en" href="${expectedCanonical}"`), path);
+  } else if (file === "sitemap.xml") {
+    assert.ok(body.includes(`<loc>${expectedCanonical}</loc>`), path);
+    assert.ok(!body.includes("subproject.kr/en/"), path);
+  }
+  console.log(`OK ${status} ${path}`);
+}
+
+for (const path of ["/en", "/en/", "/en/index", "/en/index.html"]) {
+  const response = await get(`${path}?utm_source=preview&lang=ko&x=one&x=two`);
+  assert.equal(response.status, 302, path);
+  const location = new URL(response.headers.get("location"), base);
+  assert.equal(location.origin, base.origin, path);
+  assert.equal(location.pathname, "/", path);
+  assert.deepEqual(location.searchParams.getAll("lang"), ["en"], path);
+  assert.deepEqual(location.searchParams.getAll("x"), ["one", "two"], path);
+  assert.equal(location.searchParams.get("utm_source"), "preview", path);
+  assert.equal(response.headers.get("cache-control"), "no-store", path);
+  console.log(`OK ${path} → /?lang=en with other parameters preserved`);
+}
+
+const head = await get("/?lang=en", "HEAD");
+assert.equal(head.status, 200);
+assert.equal(head.headers.get("content-language"), "en");
+assert.equal(await head.text(), "");
+console.log("OK HEAD /?lang=en");
