@@ -42,4 +42,13 @@ npm exec --yes --package wrangler@4.170.0 -- wrangler dev --local --ip 127.0.0.1
 node scripts/check-workers-preview.mjs http://127.0.0.1:8787
 ```
 
-Cloudflare 권한이 있는 계정에서만 `wrangler versions upload`로 검증용 버전을 올린다. 반환된 버전 URL에 같은 검사를 실행한다. 이 단계에서는 운영 배포 명령을 실행하거나 Custom Domain, Route, DNS를 변경하지 않는다.
+Cloudflare 권한이 있는 계정에서만 업로드한다. 대상 Worker가 아직 없으면 `wrangler.jsonc`에 Custom Domain과 Route가 없고 `workers_dev: false`인지 확인한 뒤, 별도 검증용 Worker를 최초 한 번만 생성한다.
+
+```sh
+# 최초 생성에만 사용한다. 결과에 배포 대상이 없어야 한다.
+npm exec --yes --package wrangler@4.170.0 -- wrangler deploy --config wrangler.jsonc
+# 이후에는 검증용 버전만 올린다.
+npm exec --yes --package wrangler@4.170.0 -- wrangler versions upload --config wrangler.jsonc
+```
+
+반환된 버전 URL에 같은 검사를 실행한다. `wrangler versions deploy`나 `wrangler triggers deploy`는 실행하지 않으며, 운영 Pages, Custom Domain, Route 및 DNS를 변경하지 않는다.
