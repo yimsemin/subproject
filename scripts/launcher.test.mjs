@@ -182,3 +182,71 @@ test("v2 mounts one accessible house link and only transfers an explicit English
   assert.match(css, /fill: #0ccccc/);
   assert.doesNotMatch(css, /__panel|__logo|__home/);
 });
+
+const { embedHomeButton } = await import("../src/static/_shared/launcher/embed-v2.js");
+
+function embedTest({ path = "/tools/demo/", origin = "https://subproject.kr", standalone = false } = {}) {
+  const callbacks = new Map();
+  const fullscreen = { matches: false, addEventListener(name, callback) { callbacks.set(name, callback); } };
+  const document = { fullscreenElement: null, addEventListener(name, callback) { callbacks.set(name, callback); } };
+  const host = fixture();
+  host.setAttribute("data-subproject-launcher", "demo");
+  host.hidden = true;
+  Object.defineProperty(host, "firstElementChild", { get() { return this.children[0]; } });
+  const events = [];
+  const browser = {
+    document, location: new URL(path, origin), navigator: {},
+    matchMedia: query => query === "(display-mode: fullscreen)" ? fullscreen : { matches: standalone },
+  };
+  const options = {
+    sourceOrigin: "https://subproject.kr",
+    style: async () => { events.push("style"); },
+    component: async () => {
+      events.push("module");
+      return await import("../src/static/_shared/launcher/v2.js");
+    },
+  };
+  return { host, options, browser, events, fullscreen, callbacks };
+}
+
+test("one-time embed loads the root assets in order and hides the home button in fullscreen", async () => {
+  const { host, browser, options, events, fullscreen, callbacks } = embedTest({
+    path: "/tools/demo/?lang=en&private=keep-in-tool#state",
+  });
+  assert.equal(await embedHomeButton(host, browser, options), true);
+  assert.deepEqual(events, ["style", "module"]);
+  assert.equal(host.firstElementChild.getAttribute("href"), "/?lang=en");
+  assert.equal(host.hidden, false);
+  fullscreen.matches = true;
+  callbacks.get("change")();
+  assert.equal(host.hidden, true);
+  fullscreen.matches = false;
+  callbacks.get("change")();
+  assert.equal(host.hidden, false);
+  assert.equal(await embedHomeButton(host, browser, options), false);
+  assert.equal(host.children.length, 1);
+});
+
+test("embed does not load on the wrong path, another origin, or installed mode", async () => {
+  for (const input of [{ path: "/" }, { path: "/tools/demo/child/" }, { origin: "https://example.invalid" }, { standalone: true }]) {
+    const { host, browser, options, events } = embedTest(input);
+    assert.equal(await embedHomeButton(host, browser, options), false);
+    assert.equal(host.hidden, true);
+    assert.deepEqual(events, []);
+  }
+});
+
+test("embed leaves the host hidden after a missing asset", async () => {
+  for (const asset of ["style", "component"]) {
+    const { host, browser, options } = embedTest();
+    options[asset] = async () => { throw new Error("missing"); };
+    assert.equal(await embedHomeButton(host, browser, options), false);
+    assert.equal(host.hidden, true);
+    assert.equal(host.hasAttribute("data-sp-launcher-mounted"), false);
+  }
+});
+
+test("Workers output includes the optional versioned embed", async () => {
+  const name = "_shared/launcher/embed-v2.js";
+  assert.equal(await readFile(`dist-worker/assets/${name}`, "utf8"), await readFile(`src/static/${name}`, "utf8"));
+});

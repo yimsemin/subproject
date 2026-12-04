@@ -2,10 +2,10 @@
 
 ## 프로젝트
 
-- **의도**: subproject.kr은 만든 프로젝트를 소개하고 연결하는 허브 홈페이지다. GitHub 저장소를 Cloudflare Pages에 연동해 배포한다.
+- **의도**: subproject.kr은 만든 프로젝트를 소개하고 연결하는 허브 홈페이지다. 운영은 [Cloudflare Workers](docs/cloudflare-cutover.md#현재-운영-지도)에서 제공한다.
 - **사용자**: 1순위 채용·협업 제안자, 2순위 도구 사용자.
 - **성공 기준**: 처음 온 사람이 한 화면에서 무엇을 만드는 사람인지, 어떤 프로젝트가 지금 쓸 수 있는지 알고 해당 주소로 이동한다. 한국어와 영어를 모두 제공한다.
-- **하지 않을 것**: 프로덕션 서버·로그인·DB·분석 도구, 프로젝트별 상세 페이지(프로젝트 주소는 `<프로젝트>.subproject.kr`로 이미 따로 배포한다).
+- **하지 않을 것**: 로그인·DB·분석 도구, 프로젝트별 상세 페이지(각 작업 화면은 담당 저장소가 배포한다).
 
 ## 실행과 검증
 
@@ -15,13 +15,14 @@
 
 ## 구조와 콘텐츠 규칙
 
+- 새 도구의 주소·저장소·Worker 선택은 [도구 배치와 배포 기준](docs/tool-placement.md)을 따른다.
 - `src/data/projects.json`이 프로젝트 목록의 정본이다. 항목 하나가 한 프로젝트이며 `listed: false`면 사이트에 나오지 않는다. 비공개 저장소(`visibility: private`)에는 `repo` 링크를 둘 수 없다(검사가 막는다).
 - 상태는 `available`(지금 쓸 수 있음), `building`(만드는 중), `archived`(개발 중단) 세 가지뿐이다. 이 밖의 상태를 늘리지 않는다.
 - 분류 태그는 테두리 없이 표시하고, 분류별·아카이브 필터를 제공한다. 상태는 `archived`만 아카이브 태그로 표시한다. 일반 상태·저장소 공개 여부는 표시하지 않으며, 링크가 있는 프로젝트에만 열기·GitHub를 제공한다.
 - 브랜드 표기는 `subProject`로 통일하고, 한글이 필요한 경우 `서브프로젝트`로 붙여 쓴다. 기본 색상은 `#0CCCCC`이며, 제공받은 밝은·어두운 배경용 로고와 파비콘을 사용한다.
-- Pages 빌드는 기존 주소 `/`와 `/en/`를 유지한다. Workers 빌드는 `/`를 기본 한국어로, `/?lang=en`을 영어로 사용하며 `/en/` 계열 요청은 다른 쿼리를 보존하며 임시 리디렉션한다. 영어 HTML은 비공개 빌드 모듈에 넣고 공개 정적 자산에는 두지 않는다(`scripts/build.mjs`, `src/worker.mjs`).
+- 호환용 Pages 빌드의 `/`와 `/en/`는 유지한다. 운영 Worker는 `/`를 기본 한국어로, `/?lang=en`을 영어로 사용하며 `/en/` 계열 요청은 다른 쿼리를 보존하며 임시 리디렉션한다. 영어 HTML은 비공개 빌드 모듈에 넣고 공개 정적 자산에는 두지 않는다(`scripts/build.mjs`, `src/worker.mjs`).
 - 프로젝트 이름은 한국어 이름과 영어 이름이 다를 때만 `nameEn`을 쓴다. 동일 출처의 공개 도구가 `?lang=en`을 지원하는 것으로 확인한 경우에만 `linkLangQuery: true`를 넣어 영어 목록 링크에 언어를 전달한다.
-- `src/static/`은 그대로 `dist/`로 복사된다(CSS, 스크립트, 이미지, `_headers`, 파비콘). 외부 폰트·CDN 없이 로컬 자산만 쓴다.
+- `src/static/`은 정적 배포 자산으로 복사된다. 외부 폰트·CDN 없이 로컬 자산만 쓴다. [공용 홈 버튼](docs/shared-launcher.md)의 변경과 배포는 이 저장소에서 관리한다.
 - 회사·고객 이름, 내부 주소, 개인 연락처는 소개 문구에 넣지 않는다. 이메일은 `src/data/site.json`의 `email`을 채우면 소개 구역에 나타난다.
 
 ## UI와 사용자 문구
@@ -33,7 +34,7 @@
 
 ## 브랜치 운영
 
-- Cloudflare Pages 미리보기용으로 `develop`을 유지한다. 작업 브랜치는 최신 `develop`에서 만들고 `develop`에 squash 병합한다.
+- 운영 반영 전에 검증하는 브랜치로 `develop`을 유지한다. 작업 브랜치는 최신 `develop`에서 만들고 `develop`에 squash 병합한다.
 - 프로덕션은 `develop` → `main` PR을 merge commit으로 병합해 갱신한다. `develop`을 거치지 않은 변경이 `main`에 생긴 경우에만 `main` → `develop` PR을 만든다.
 - 버전으로 배포본을 식별한다. 사용자에게 영향이 있는 변경은 [CHANGELOG.md](CHANGELOG.md)의 `[Unreleased]`에 적는다.
 - 버전 릴리스는 별도로 요청받았을 때 진행한다. `package.json`의 버전과 변경 이력을 갱신한 뒤 `npm run check`를 실행한다. 검사를 통과하면 발행할 커밋에 annotated 태그 `vX.Y.Z`를 달아 GitHub Release를 발행한다.
