@@ -53,4 +53,4 @@ npm exec --yes --package wrangler@4.170.0 -- wrangler versions upload --config w
 
 반환된 버전 URL에 같은 검사를 실행한다. `wrangler versions deploy`나 `wrangler triggers deploy`는 실행하지 않으며, 운영 Pages, Custom Domain, Route 및 DNS를 변경하지 않는다.
 
-운영 전환 및 복구 기준은 [Workers 전환 기록](docs/cloudflare-cutover.md)을 따른다.
+운영 주소·담당 저장소·복구는 [운영 지도](docs/cloudflare-cutover.md#현재-운영-지도), 새 도구의 홈 바로가기는 [공용 홈 버튼 템플릿](docs/shared-launcher.md)을 참고합니다.
