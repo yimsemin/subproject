@@ -10,6 +10,18 @@ subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 
 
 홈페이지에서 [Simple Light](https://subproject.kr/tools/simple-light/)와 [TrackTXT](https://subproject.kr/tools/tracktxt/)도 열 수 있습니다. 프로젝트 목록은 관심 있는 분류로 좁혀 볼 수 있습니다. 각 항목에 **열기** 링크가 있으면 도구나 자료를 바로 이용할 수 있고, **GitHub** 링크가 있으면 저장소를 볼 수 있습니다. 채용·협업 제안은 홈페이지 하단 **사람들**의 이메일로 보낼 수 있습니다.
 
+## 개발·운영 시작
+
+에이전트에게 **“subproject 참고해”**라고 요청할 때의 출발점입니다. 도구 코드는 여기서 바로 수정하지 않고, 아래에서 담당 저장소를 찾습니다.
+
+| 하려는 일 | 먼저 볼 곳 |
+| --- | --- |
+| 새 도구 기획·개발 | [저장소·주소·배포 기준](docs/tool-placement.md) |
+| 기존 도구 수정 | [운영 지도에서 담당 저장소 찾기](docs/cloudflare-cutover.md#현재-운영-지도) → 해당 저장소의 작업 지침과 도구 README |
+| Cloudflare 운영 배포·복구 | [배포와 복구](docs/cloudflare-cutover.md#배포와-복구) |
+| 공용 홈 버튼 추가·수정 | [공용 홈 버튼 연결법](docs/shared-launcher.md) |
+| 홈페이지 자체 수정 | [로컬 실행](#실행) · [프로젝트 목록](#프로젝트-추가수정) |
+
 ## 실행
 
 로컬에서 홈페이지를 수정하거나 미리 보려면 [`.node-version`](.node-version)에 지정된 Node.js가 필요합니다.
@@ -52,5 +64,3 @@ npm exec --yes --package wrangler@4.170.0 -- wrangler versions upload --config w
 ```
 
 반환된 버전 URL에 같은 검사를 실행한다. `wrangler versions deploy`나 `wrangler triggers deploy`는 실행하지 않으며, 운영 Pages, Custom Domain, Route 및 DNS를 변경하지 않는다.
-
-[새 도구의 저장소·배포 선택](docs/tool-placement.md) · [운영 지도와 복구](docs/cloudflare-cutover.md) · [공용 홈 버튼 템플릿](docs/shared-launcher.md)

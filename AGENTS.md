@@ -1,5 +1,13 @@
 # AGENTS.md
 
+## “subproject 참고해”의 작업 순서
+
+요청에 “subproject 참고해” 또는 “subproject 기준으로”가 있으면, 홈페이지 저장소에서 모든 작업을 하라는 뜻이 아니라 다음 순서로 담당 저장소와 문서를 찾으라는 뜻이다.
+
+1. **새 도구**: [저장소·주소·배포 기준](docs/tool-placement.md)으로 공개 주소, 코드 저장소, 운영 Worker를 각각 결정한다. 결정하기 전에는 저장소를 만들거나 홈페이지 목록에 먼저 등록하지 않는다.
+2. **기존 도구**: [운영 지도](docs/cloudflare-cutover.md#현재-운영-지도)로 담당 저장소·Worker를 찾고, 해당 저장소의 작업 지침과 도구 README를 따른다. 홈페이지 목록과 공용 홈 버튼만 이 저장소에서 수정한다.
+3. **배포·주소·공용 자산**: [운영과 복구](docs/cloudflare-cutover.md#배포와-복구), [공용 홈 버튼](docs/shared-launcher.md)을 따른다. “참고” 자체를 운영 배포, DNS 변경 또는 이전 주소 종료의 승인으로 해석하지 않는다.
+
 ## 프로젝트
 
 - **의도**: subproject.kr은 만든 프로젝트를 소개하고 연결하는 허브 홈페이지다. 운영은 [Cloudflare Workers](docs/cloudflare-cutover.md#현재-운영-지도)에서 제공한다.
@@ -15,7 +23,6 @@
 
 ## 구조와 콘텐츠 규칙
 
-- 새 도구의 주소·저장소·Worker 선택은 [도구 배치와 배포 기준](docs/tool-placement.md)을 따른다.
 - `src/data/projects.json`이 프로젝트 목록의 정본이다. 항목 하나가 한 프로젝트이며 `listed: false`면 사이트에 나오지 않는다. 비공개 저장소(`visibility: private`)에는 `repo` 링크를 둘 수 없다(검사가 막는다).
 - 상태는 `available`(지금 쓸 수 있음), `building`(만드는 중), `archived`(개발 중단) 세 가지뿐이다. 이 밖의 상태를 늘리지 않는다.
 - 분류 태그는 테두리 없이 표시하고, 분류별·아카이브 필터를 제공한다. 상태는 `archived`만 아카이브 태그로 표시한다. 일반 상태·저장소 공개 여부는 표시하지 않으며, 링크가 있는 프로젝트에만 열기·GitHub를 제공한다.
