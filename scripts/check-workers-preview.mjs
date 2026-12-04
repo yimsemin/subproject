@@ -3,9 +3,10 @@ import { readFile } from "node:fs/promises";
 import { html as englishHtml } from "../dist-worker/english.mjs";
 
 const input = process.argv[2];
-assert.ok(input, "Usage: node scripts/check-workers-preview.mjs <preview-url>");
+assert.ok(input, "Usage: node scripts/check-workers-preview.mjs <site-url>");
 const base = new URL(input);
 assert.ok(["http:", "https:"].includes(base.protocol), "Use an HTTP(S) preview URL.");
+const productionOrigin = "https://subproject.kr";
 
 const cases = [
   ["/", 200, "index.html", "text/html"],
@@ -31,7 +32,7 @@ const get = (path, method) => fetch(new URL(path, base), {
   redirect: "manual",
   signal: AbortSignal.timeout(10_000),
 });
-const expectedCanonical = "https://subproject.kr/?lang=en";
+const expectedCanonical = `${productionOrigin}/?lang=en`;
 
 for (const [path, status, file, type] of cases) {
   const response = await get(path);
@@ -43,7 +44,14 @@ for (const [path, status, file, type] of cases) {
   const expected = file
     ? await readFile(new URL(`../dist-worker/assets/${file}`, import.meta.url))
     : Buffer.from(englishHtml);
-  assert.deepEqual(body, expected, `${path}: response body`);
+  if (path === "/robots.txt" && base.origin === productionOrigin) {
+    // Cloudflare prepends its policy comments and managed rules to the site's file.
+    const managedPrefix = /^(?:#[^\r\n]*\r?\n|\r?\n)*?# BEGIN Cloudflare Managed Content\r?\n[\s\S]*?\n# END Cloudflare Managed Content(?:\r?\n)+/i;
+    const siteRules = body.toString("utf8").replace(managedPrefix, "");
+    assert.equal(siteRules, expected.toString("utf8"), `${path}: site rules`);
+  } else {
+    assert.deepEqual(body, expected, `${path}: response body`);
+  }
   if (!file) {
     assert.equal(response.headers.get("content-language"), "en", path);
     assert.equal(response.headers.get("cache-control"), "no-store", path);
