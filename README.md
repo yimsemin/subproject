@@ -54,6 +54,8 @@ npm exec --yes --package wrangler@4.170.0 -- wrangler dev --local --ip 127.0.0.1
 node scripts/check-workers-preview.mjs http://127.0.0.1:8787
 ```
 
+운영 응답을 확인하려면 현재 배포본과 같은 소스를 빌드한 뒤 `node scripts/check-workers-preview.mjs https://subproject.kr/`를 실행합니다. 운영 `robots.txt`는 Cloudflare가 앞에 붙이는 관리 규칙을 제외한 사이트 규칙을 빌드 결과와 비교합니다. 미리보기에서는 응답 전체가 빌드 결과와 일치해야 합니다.
+
 Cloudflare 권한이 있는 계정에서만 업로드한다. 대상 Worker가 아직 없으면 `wrangler.jsonc`에 Custom Domain과 Route가 없고 `workers_dev: false`인지 확인한 뒤, 별도 검증용 Worker를 최초 한 번만 생성한다.
 
 ```sh
