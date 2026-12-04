@@ -1,15 +1,23 @@
-# 공용 홈 메뉴
+# 공용 홈 버튼
 
-Wakeup, Simple Light, VideoReady, TrackTXT의 `/tools/<slug>/` 공개 작업 화면에만 적용합니다. 홈, 독립 제품, 이전 서브도메인과 관리자 화면에는 넣지 않습니다.
+`subproject`가 홈 버튼의 디자인·목적지·접근성의 정본입니다. 연결된 도구는 같은 출처의 공유 자산을 읽으므로, 호환되는 색·아이콘·접근성 수정은 **루트 Worker만 배포**하면 반영됩니다. 도구별로 CSS나 JS를 복사하거나 다시 커밋하지 않습니다.
+
+## 새 도구에 한 번 연결하기
+
+`subproject.kr/tools/<slug>/`의 정식 공개 작업 화면에서 아래처럼 연결합니다. `my-tool`은 실제 경로와 같은 값으로 바꿉니다.
 
 ```html
-<link rel="stylesheet" href="/_shared/launcher/v2.css">
-<script type="module" src="/_shared/launcher/v2.js"></script>
-<div data-subproject-launcher="wakeup"></div>
+<div data-subproject-launcher="my-tool" hidden></div>
+<script type="module" src="/_shared/launcher/embed-v2.js"></script>
 ```
 
-우측 하단 44px 청록색 집 아이콘을 누르면 팝업 없이 subProject 홈으로 이동합니다. 앱의 `?lang=en`만 홈에 전달하고, 다른 쿼리와 해시는 보내지 않습니다. 목록 요청, 로고 이미지 및 별도 메뉴 스타일은 사용하지 않습니다.
+- 새 연결은 이 템플릿을 사용합니다. 이미 연결된 Wakeup·Simple Light·VideoReady·TrackTXT는 기존 방식으로 같은 `v2.css`와 `v2.js`를 읽으므로 바로 옮길 필요가 없습니다.
+- 자산을 모두 읽기 전에는 버튼을 숨깁니다. 경로·출처가 맞지 않거나 공유 파일을 읽지 못할 때도 도구는 작동합니다. 기본 템플릿은 설치형(PWA)과 전체화면에서는 버튼을 표시하지 않습니다.
+- 홈, 이전 주소, 관리자 화면과 독립 제품에는 자동으로 넣지 않습니다. 다른 도메인에서 쓰려면 목적지와 CSP를 별도로 설계합니다.
+- 도구는 자신의 디자인과 조작부를 소유합니다. 버튼 위치를 옮기지 말고 겹치는 조작부에만 여유를 둡니다. 44px 버튼과 화면 안전 여백, 키보드 초점·Enter, 좁은 화면과 확대, 전체화면, 공유 파일 누락을 확인합니다.
 
-고정 위치는 앱마다 바꾸지 않습니다. 조작 요소가 겹치면 앱에서 해당 요소의 여유 공간을 확보합니다. 키보드 Enter, 좁은 화면과 확대 화면, 스크롤과 하단 조작을 확인합니다. 기존 배포의 v1 자산은 롤백과 열린 탭을 위해 유지합니다.
+## 루트에서 한 번 바꾸기
 
-`/tools`와 `/tools/`는 도구 목록 대신 홈으로 연결합니다. 개별 경로는 그대로 유지합니다.
+- 버튼 구현은 [공용 JS](../src/static/_shared/launcher/v2.js), 모양은 [공용 CSS](../src/static/_shared/launcher/v2.css), 새 도구 연결은 [공용 로더](../src/static/_shared/launcher/embed-v2.js)에서 관리합니다.
+- 같은 버전에서는 기존 HTML 연결 방식과 목적지를 보존합니다. 홈에는 표현 가능한 영어 선택 `?lang=en`만 전달하고, 도구의 다른 쿼리·해시는 넘기지 않습니다. 팝업과 목록 요청은 없습니다.
+- 변경은 루트만 올리고 이미 연결된 네 화면을 검사합니다. 기존 연결 방식이 깨지는 변경은 새 버전으로 내고 도구별로 검증 후 전환합니다. v1처럼 기존 배포 또는 열린 탭이 아직 참조할 수 있는 자산은 함부로 삭제하지 않습니다.

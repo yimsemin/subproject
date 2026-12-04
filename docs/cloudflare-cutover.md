@@ -1,14 +1,49 @@
-# subproject.kr Workers 전환 기록
+# subproject.kr 운영 지도와 전환 기록
 
-## 이 저장소가 관리하는 범위
+## 현재 운영 지도
 
-- `subproject`: 루트 포트폴리오, 언어 URL, 공용 런처 코드·공개 목록과 도메인 경로 계약을 관리한다.
-- `subproject-tools`: `/tools/` 카탈로그와 단위 작업형 도구를 운영한다. Wakeup부터 검증한다.
-- 목적형 제품과 호환성 계약이 있는 도구는 독립 저장소와 배포를 유지한다. Uthabiti와 TrackTXT는 별도 Worker로 운영하며 기존 주소와 API도 유지한다.
+| 공개 경로 | 소스 저장소 | 운영 Worker |
+| --- | --- | --- |
+| `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject-root` |
+| `/tools/wakeup/`, `/tools/simple-light/`, `/tools/videoready/` | `subproject-tools` | `subproject-tools` |
+| `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
+| `/blockplan/` | `blockplan` | `subproject-blockplan` |
+| `/estipdf/` | `estiPDF` | `subproject-estipdf` |
+| `/uthabiti/` | `uthabiti` | `subproject-uthabiti` |
+| `/pptx/` | `_finalpptx` | `subproject-pptx` |
 
-훅은 `git config core.hooksPath .githooks`로 활성화하고, 작업 브랜치에서 저장소 검사를 통과시킨다. 이 저장소는 작업 PR을 `develop`에 squash하고 `develop` → `main`은 merge commit으로 병합한다. 새 도구 저장소로 원본 Git 이력을 들여오는 PR에는 이 저장소의 squash 절차를 적용하지 않는다.
+`/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
 
-## 전환 기준점
+도구 디자인은 각 저장소가 관리합니다. [공용 홈 버튼](shared-launcher.md)의 호환되는 변경은 루트 Worker만 배포합니다. 기존 서브도메인 종료 일정·예외는 [별도 이전 계획](../deploy/legacy-redirects/README.md)을 따릅니다.
+
+## 배포와 복구
+
+1. 작업 PR과 담당 저장소의 검사를 통과한 커밋을 확인합니다. 운영 배포는 수동입니다. 업로드와 프리뷰 검증 중에는 DNS, Route 및 기존 Pages를 바꾸지 않습니다.
+2. 운영에 올리기 직전 Cloudflare에서 대상 Worker와 현재 100% 버전을 확인합니다. 해당 버전을 복구 후보로 기록하고, 프리뷰에서 해당 공개 경로와 이웃 경로를 확인합니다.
+3. `subproject-tools`는 세 도구가 한 번에 배포·복구됩니다. VideoReady가 참조하는 파일 경로가 바뀌는 경우 [호환 자산 절차](https://github.com/yimsemin/subproject-tools/blob/main/docs/release-assets.md)를 따라 기존 탭과 새 탭을 두 방향으로 확인합니다.
+4. 정확히 검증한 버전만 활성화합니다. 배포 후 현재 버전과 주요 공개 링크를 확인합니다. 실패하면 **같은 Worker의 검증된 복구 버전**으로만 되돌리고 동일한 링크를 다시 확인합니다. 일상적인 파일 변경 복구를 위해 도메인 연결을 해제하지 않습니다.
+
+운영 기록에는 커밋·Worker·활성 버전·검증 시각·복구 후보를 남깁니다. 비밀값은 넣지 않습니다.
+
+## 운영 버전 확인 기록
+
+2026-12-04 한국시간 점검 기준입니다. 실제 배포·복구 직전에는 Cloudflare의 현재 설정과 버전을 다시 확인합니다.
+
+| Worker | 확인한 운영 버전 | 최근 운영 복구 후보 |
+| --- | --- | --- |
+| `subproject-root` | `95b7daf3-5c2c-479d-a621-24a205ff7959` | 현재 버전은 새 공유 자산만 추가하는 배포의 복구 후보로 보존 |
+| `subproject-tools` | `fb253e22-f6b3-426d-ab29-8b8ff566dab1` | `1b919a31-2501-49eb-bcfb-a7871b8625eb` |
+| `subproject-tracktxt` | `57653481-ef4d-4a52-a9ae-8842b6489ca9` | `c84d41da-cc93-4279-b7b4-40cf01309a35` |
+| `subproject-blockplan` | `697e61ac-e6fc-4087-bba6-e46a23ac06ce` | 직전 Worker 운영본 없음 |
+| `subproject-estipdf` | `be88bddb-ca47-48e9-a87c-b2125364bbc9` | `cf17719a-4e07-40cf-b94f-ca4d21060486` |
+| `subproject-uthabiti` | `5060fc33-2eb1-463c-bf8e-67d8d3798d8b` | 직전 Worker 운영본 없음 |
+| `subproject-pptx` | `d6d079e8-6ec1-461d-8bfb-3bce2ff2725b` | `96694740-155f-4544-952c-a689568754d0` |
+
+## 이전 기록
+
+아래는 2026년 12월 3일의 전환 이력입니다. 각 시점의 버전과 복구 주소를 현재 운영값으로 사용하지 않습니다.
+
+### 전환 기준점
 
 | 대상 | 확인 결과 |
 | --- | --- |
@@ -17,7 +52,7 @@
 | Zone 경로 | 사전 점검 당시 Workers Route와 Single Redirects가 없었다. 작업 직전 다시 확인한다. Bulk Redirects, Page Rules, 앱 내부 동작을 이 결과로 단정하지 않는다. |
 | 격리 검증 | `subproject-root-preview`는 운영 도메인이나 Route에 연결하지 않는다. 운영 주소의 한국어·영어 화면 및 맞춤 404를 브라우저에서 확인했다. 격리 버전에서 `scripts/check-workers-preview.mjs`로 HTTP 9건을 통과했다. |
 
-## 단계와 중단 기준
+### 단계와 중단 기준
 
 1. **배포 기반만 이전한다.** 새로운 Worker 버전에서 기존 `/`·`/en/`과 사이트맵·정적 파일·리디렉션·맞춤 404가 동일해야 한다. 이 단계에서 언어 쿼리나 도구 경로를 함께 바꾸지 않는다.
 2. **운영 Route 시험.** 적용 직전 Pages Custom Domain, DNS 레코드와 프록시 설정, Routes, 기존 규칙, 현재 운영 커밋을 기록한다. 별도 승인 후에만 정확한 호스트 `subproject.kr/*`를 지정하고 기존 Pages 도메인과 DNS는 그대로 둔다. 실제 도메인의 핵심 URL과 기존 도구 두 곳 이상을 확인한다. 예상과 다른 상태, 페이지, 링크가 하나라도 확인되면 이번에 추가한 Route를 제거하고 Pages로 복구됐는지 확인한다.
@@ -27,7 +62,7 @@
 
 운영 반영을 확인할 때는 PR·커밋, Worker 버전, 적용한 도메인/Route, 확인 시각과 복구 결과를 이 문서에 업데이트한다. 비밀값과 토큰은 적지 않는다.
 
-## 운영 전환 결과
+### 운영 전환 결과
 
 - 2026-12-03: 루트 `subproject.kr`을 정적 Worker `subproject-root`의 Custom Domain으로 등록했다. 운영 버전은 `92650c89-bde7-4862-aed0-e7619184454a`이며 첫 작업 범위는 기존 `/`와 `/en/` 호환 이전이다.
 - 기존 CNAME과 충돌해 직접 등록과 Wrangler 교체 방식은 적용되지 않았다. Pages 프로젝트의 루트 도메인 연결을 제거하니 기존 Pages CNAME도 제거됐고, 새 Worker에 루트 도메인을 등록했다. Pages 프로젝트 `subprojectkr`와 이전 배포, 메일 레코드, 도구들의 서브도메인은 유지했다.
@@ -92,9 +127,9 @@
 - VideoReady 소스를 바꾸지 않았는데도 도구 모음 재빌드에서 JavaScript 파일 두 개의 이름이 달라졌다. 기존 탭이나 캐시에서 이전 모듈을 사용하다가 AAC 대체 인코더를 나중에 불러오면 이전 청크에서 404가 날 수 있다. 이전 운영의 두 모듈을 새 파일들과 함께 배포 버전에 넣고, 운영에서 기존·신규 모듈 네 개가 각각 운영 원본 및 검증 빌드와 일치하는지 SHA-256으로 확인했다. 파일명이 바뀐 원인은 확인하지 못했다.
 - 다음 도구 모음 배포에서도 새 탭과 기존 탭이 참조하는 JavaScript를 각각 따라가 늦게 불러오는 청크까지 프리뷰에서 확인한 뒤 운영으로 전환한다. 이전 파일 제거는 이전 경로를 참조하는 탭과 캐시가 더 이상 영향을 받지 않는다고 확인한 뒤 검토한다.
 
-### 운영 도구 경로 목록
+### 최초 운영 도구 경로 검증 기록
 
-아래는 앱 경로의 배포 기준점이다. 포트폴리오 공개 링크는 이전에 이미 공개하던 도구의 주소만 갱신하며, BlockPlan·EstiPDF의 편집기 링크를 새로 노출하지 않는다.
+아래는 당시 앱 경로의 배포 기준점이다. 포트폴리오 공개 링크는 이전에 이미 공개하던 도구의 주소만 갱신하며, BlockPlan·EstiPDF의 편집기 링크를 새로 노출하지 않는다.
 
 | 도구 | 경로 | Zone Route → Worker | 확인 버전 |
 | --- | --- | --- | --- |
