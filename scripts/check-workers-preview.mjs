@@ -18,6 +18,9 @@ const cases = [
   ["/sitemap.xml", 200, "sitemap.xml", "xml"],
   ["/robots.txt", 200, "robots.txt", "text/plain"],
   ["/style.css", 200, "style.css", "text/css"],
+  ["/_shared/launcher/v2.css", 200, "_shared/launcher/v2.css", "text/css"],
+  ["/_shared/launcher/v2.js", 200, "_shared/launcher/v2.js", "javascript"],
+  ["/_shared/launcher/embed-v2.js", 200, "_shared/launcher/embed-v2.js", "javascript"],
   ["/_shared/launcher/v1.css", 200, "_shared/launcher/v1.css", "text/css"],
   ["/_shared/launcher/v1.js", 200, "_shared/launcher/v1.js", "javascript"],
   ["/_shared/launcher/tools-v1.json", 200, "_shared/launcher/tools-v1.json", "application/json"],
@@ -81,7 +84,7 @@ for (const path of ["/en", "/en/", "/en/index", "/en/index.html"]) {
   console.log(`OK ${path} → /?lang=en with other parameters preserved`);
 }
 
-for (const path of ["/blockplan", "/estipdf", "/uthabiti"]) {
+for (const path of ["/pptx", "/blockplan", "/estipdf", "/uthabiti"]) {
   const query = "?lang=en&tag=1&tag=2";
   for (const method of ["GET", "HEAD"]) {
     const response = await get(path + query, method);
