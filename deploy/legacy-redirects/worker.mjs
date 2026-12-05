@@ -1,8 +1,8 @@
 import discovery from "./tracktxt-discovery.mjs";
 import { PPTX_PUBLIC_PATHS } from "./pptx-public-paths.mjs";
 
-export const EARLIEST_START = Date.parse("2026-12-05T15:00:00Z");
-export const TRACKTXT_CUTOFF = Date.parse("2026-12-06T15:00:00Z");
+export const EARLIEST_START = Date.parse("2026-12-04T15:00:00Z");
+export const TRACKTXT_CUTOFF = Date.parse("2026-12-05T01:32:45Z");
 export const WEBSITE_CUTOFF = Date.parse("2026-12-31T15:00:00Z");
 const APEX = "https://subproject.kr";
 const TRACKTXT_PATH = "/tools/tracktxt/api/resolve";

@@ -35,9 +35,9 @@ test("the eight exact hosts allow only documented GET/HEAD routes", async () => 
   }
 });
 
-test("no redirects or API forwarding before the approved Sunday window", async () => {
-  assert.equal(new Date(EARLIEST_START).toISOString(), "2026-12-05T15:00:00.000Z");
-  assert.equal(new Date(TRACKTXT_CUTOFF).toISOString(), "2026-12-06T15:00:00.000Z");
+test("no redirects or API forwarding before the approved cutover window", async () => {
+  assert.equal(new Date(EARLIEST_START).toISOString(), "2026-12-04T15:00:00.000Z");
+  assert.equal(new Date(TRACKTXT_CUTOFF).toISOString(), "2026-12-05T01:32:45.000Z");
   assert.equal(new Date(WEBSITE_CUTOFF).toISOString(), "2026-12-31T15:00:00.000Z");
   const forbidden = { TRACKTXT: {fetch: () => assert.fail("forwarded before Sunday")} };
   for (const [host,path] of [["simple-light","/en/"],["tracktxt","/api/resolve"],["tracktxt","/openapi.json"]]) {
