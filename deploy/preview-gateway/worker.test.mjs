@@ -116,3 +116,15 @@ test("only the exact TrackTXT resolver forwards bounded anonymous JSON POST", as
   assert.equal((await routePreview(post(path, "x".repeat(24_577)), reject)).status, 413);
   assert.equal((await routePreview(post(path, body), () => Response.redirect(root + path))).status, 502);
 });
+
+test("routes Moru without widening the match", async () => {
+  const slashless = await routePreview(request("/moru?ref=sample"), () => { throw Error("Unexpected upstream"); });
+  assert.equal(slashless.status, 308);
+  assert.equal(slashless.headers.get("location"), "/moru/?ref=sample");
+  const result = await routePreview(request("/moru/moru.webp?x=1"), (url) => {
+    assert.equal(url.href, "https://develop-toby-moru.subproject.workers.dev/moru/moru.webp?x=1");
+    return new Response("ok", { headers: { "content-type": "image/webp" } });
+  });
+  assert.equal(result.status, 200);
+  assert.equal((await routePreview(request("/morux/"), () => { throw Error("Unexpected upstream"); })).status, 404);
+});
