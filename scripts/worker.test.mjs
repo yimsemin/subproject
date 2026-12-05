@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import worker from "../src/worker.mjs";
 
 const origin = "https://subproject.kr";
@@ -106,4 +107,64 @@ test("the old bare tools index goes home, not the individual mounts", () => {
   const app = "/tools/wakeup/";
   assert.equal(worker.fetch(request(app), env).headers.get("Test-Asset-URL"), origin + app);
   assert.equal(worker.fetch(request("/tools", "POST"), env).headers.get("Test-Asset-URL"), origin + "/tools");
+});
+
+test("published Korean and English homes offer one accessible appearance picker", async () => {
+  const pages = [[
+    await readFile("dist-worker/assets/index.html", "utf8"), "화면 테마", "English",
+  ], [await worker.fetch(request("/?lang=en"), env).text(), "Appearance", "한국어"]];
+  for (const [html, label, language] of pages) {
+    const header = html.match(/<header class="site-header">([\s\S]*?)<\/header>/)?.[1] ?? "";
+    assert.match(header, new RegExp('aria-label="' + label + '" data-theme-preference hidden'));
+    assert.match(header, new RegExp('>' + language + "</a>"));
+    assert.deepEqual([...header.matchAll(/<option value="([^"]+)"/g)].map((match) => match[1]), ["system", "light", "dark"]);
+    assert.match(header, /srcset="\/logo-dark\.png"/);
+    assert.match(header, /src="\/logo-light\.png"/);
+  }
+});
+
+test("appearance shares the documented preference, follows system, and degrades without storage", async () => {
+  const source = await readFile("dist-worker/assets/filter.js", "utf8");
+  function run(initial, blocked = false) {
+    const attributes = {};
+    const logo = {};
+    let change, onStorage;
+    const picker = { hidden: true, addEventListener: (name, action) => { assert.equal(name, "change"); change = action; } };
+    const writes = [];
+    const storage = {
+      getItem: (key) => { assert.equal(key, "subproject.theme"); if (blocked) throw Error("blocked"); return initial; },
+      setItem: (...entry) => { if (blocked) throw Error("blocked"); writes.push(entry); },
+    };
+    runInNewContext(source, {
+      document: { documentElement: { dataset: attributes }, querySelectorAll: () => [],
+        querySelector: (selector) => selector === "[data-theme-preference]" ? picker : logo },
+      window: { localStorage: storage, addEventListener: (name, action) => { assert.equal(name, "storage"); onStorage = action; } },
+    });
+    return { attributes, logo, picker, writes,
+      choose(value) { picker.value = value; change(); },
+      storageEvent(key, value, area = storage) { onStorage({ key, newValue: value, storageArea: area }); } };
+  }
+  const site = run("dark");
+  assert.equal(site.picker.hidden, false);
+  assert.equal(site.attributes.theme, "dark");
+  assert.equal(site.logo.media, "all");
+  assert.deepEqual(site.writes, []);
+  site.choose("light");
+  assert.equal(site.attributes.theme, "light");
+  assert.equal(site.logo.media, "not all");
+  assert.deepEqual(site.writes, [["subproject.theme", "light"]]);
+  site.storageEvent("other.key", "dark");
+  site.storageEvent("subproject.theme", "dark", {});
+  assert.equal(site.attributes.theme, "light");
+  site.storageEvent("subproject.theme", "system");
+  assert.equal(site.attributes.theme, undefined);
+  assert.equal(site.logo.media, "(prefers-color-scheme: dark)");
+  site.storageEvent("subproject.theme", "dark");
+  site.storageEvent(null, null);
+  assert.equal(site.picker.value, "system");
+  const blocked = run(null, true);
+  assert.equal(blocked.picker.value, "system");
+  blocked.choose("dark");
+  assert.equal(blocked.attributes.theme, "dark");
+  assert.deepEqual(blocked.writes, []);
 });

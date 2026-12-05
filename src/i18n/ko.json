@@ -20,6 +20,12 @@
   "footer": "© subProject",
   "langSwitchText": "English",
   "langSwitchLabel": "Switch to English",
+  "theme": {
+    "label": "화면 테마",
+    "system": "시스템",
+    "light": "라이트",
+    "dark": "다크"
+  },
   "notFoundTitle": "페이지를 찾을 수 없습니다",
   "notFoundBody": "주소가 바뀌었거나 없는 페이지입니다.",
   "notFoundHome": "처음으로",
