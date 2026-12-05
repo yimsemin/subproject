@@ -51,13 +51,13 @@
 
 ## Develop 미리보기
 
-[공용 미리보기](https://develop.subproject.workers.dev/)는 develop Worker가 관리합니다. 정식판과 같은 경로를 사용하며, 연결을 확인한 [PPTX](https://develop.subproject.workers.dev/pptx/)부터 제공합니다. 등록되지 않은 경로는 운영판으로 넘기지 않습니다. 개별 Worker의 미리보기 배포와 공용 경로 추가·점검은 [미리보기 운영 기준](../deploy/preview-gateway/README.md)을 따릅니다.
+[공용 미리보기](https://develop.subproject.workers.dev/)는 홈페이지와 운영 지도에 있는 서비스 8개의 develop 빌드를 정식판과 같은 경로에서 제공합니다. 검증한 빌드를 현재는 수동으로 갱신합니다. 공용 주소 연결·공개 기준·검증은 [미리보기 운영 기준](../deploy/preview-gateway/README.md)을 따릅니다.
 
 ## 이전 기록
 
 2026-12-05: 운영 Worker의 이름만 `subproject-root`에서 `subproject`로 변경했습니다. 동일 Worker의 커스텀 도메인, 운영 및 복구 버전은 유지했습니다. `subproject-root-preview`는 기존 격리 검증용이며 운영 대상이 아닙니다.
 
-아래는 2026년 12월 3일의 전환 이력입니다. 각 시점의 버전과 복구 주소를 현재 운영값으로 사용하지 않습니다.
+아래는 2026년 12월 3일의 전환 이력입니다. 당시 버전, 구주소, Pages 복구 절차를 현재 운영값으로 사용하지 않습니다. 개별 앱의 기존 Pages 프로젝트 8개는 12월 5일에 종료했습니다. 별도로 보존한 루트 Pages 프로젝트 `subprojectkr`는 정식 도메인에 연결되어 있지 않습니다. 현재 운영 장애는 위의 Worker 버전 복구 절차를 따릅니다.
 
 ### 전환 기준점
 
@@ -160,6 +160,6 @@
 
 ### 기존 도메인 종료 준비
 
-2026-12-05 KST에 기존 앱 서브도메인 8개를 전용 리디렉션 Worker로 전환했습니다. 각 호스트의 프록시된 A 레코드와 정확한 Worker 라우트만 연말까지 유지합니다. 기존 Pages 프로젝트의 삭제 여부와 새 서비스 동작은 별개입니다. 주소별 동작과 검증은 [기존 도메인 리디렉션 운영](../deploy/legacy-redirects/README.md)을 따릅니다.
+2026-12-05 KST에 기존 앱 서브도메인 8개를 전용 리디렉션 Worker로 전환했습니다. 각 호스트의 프록시된 A 레코드와 정확한 Worker 라우트만 연말까지 유지합니다. 주소별 동작과 검증은 [기존 도메인 리디렉션 운영](../deploy/legacy-redirects/README.md)을 따릅니다.
 
 - 2026-12-05: 독립 서비스의 Worker 이름을 blockplan, estipdf, uthabiti, finalpptx로 정리했습니다. 운영 공개 주소와 배포는 변경하지 않았습니다.
