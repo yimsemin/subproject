@@ -1,5 +1,8 @@
 const host = "develop.subproject.workers.dev";
-const routes = [{ path: "/pptx/", upstream: "https://develop-finalpptx.subproject.workers.dev" }];
+const routes = [
+  { path: "/pptx/", upstream: "https://develop-finalpptx.subproject.workers.dev" },
+  { path: "/uthabiti/", upstream: "https://develop-dwam-uthabiti.subproject.workers.dev" },
+];
 
 function response(body, status, headers = {}) {
   return new Response(body, {
@@ -24,7 +27,7 @@ export async function routePreview(request, fetchPreview = fetch) {
   }
   if (url.pathname === "/") {
     return reply(
-      '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>subProject 미리보기</title><main><h1>subProject 미리보기</h1><ul><li><a href="/pptx/">_최종.pptx</a></li></ul><a href="https://subproject.kr/">정식 사이트</a></main>',
+      '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>subProject 미리보기</title><main><h1>subProject 미리보기</h1><ul><li><a href="/pptx/">_최종.pptx</a></li><li><a href="/uthabiti/">Uthabiti</a></li></ul><a href="https://subproject.kr/">정식 사이트</a></main>',
       200,
       { "Content-Type": "text/html; charset=utf-8" },
     );

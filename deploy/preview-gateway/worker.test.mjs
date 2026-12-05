@@ -61,3 +61,13 @@ test("failed previews fail closed and HEAD has no body", async () => {
   });
   assert.equal(await head.text(), "");
 });
+
+test("Uthabiti uses only its public develop Preview and keeps the mounted URL", async () => {
+  const r = await routePreview(request("/uthabiti/?lang=en"), (url, init) => {
+    assert.equal(url.href, "https://develop-dwam-uthabiti.subproject.workers.dev/uthabiti/?lang=en");
+    assert.equal(init.method, "GET");
+    return new Response("Uthabiti");
+  });
+  assert.equal(await r.text(), "Uthabiti");
+  assert.equal((await routePreview(request("/uthabiti/enka-api/uid/invalid", { method: "POST" }), reject)).status, 405);
+});
