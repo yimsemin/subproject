@@ -9,6 +9,8 @@
 - GitHub 환경 `public-develop-preview`는 develop만, `production-workers`는 main만 허용한다. 각 환경에는 `CLOUDFLARE_ACCOUNT_ID` 변수와, 해당 Worker만 편집할 수 있는 만료일 있는 `CLOUDFLARE_WORKER_TOKEN` 시크릿을 넣는다. 같은 Worker의 미리보기 토큰도 정식판을 수정할 권한이 있으므로, 환경 제한을 Cloudflare의 미리보기 전용 권한으로 혼동하지 않는다.
 - 환경 제한과 토큰을 검증한 뒤에만 저장소 변수 `PUBLIC_DEVELOP_PREVIEW_ENABLED`, `PRODUCTION_DEPLOY_ENABLED`를 채널별로 켠다. 꺼져 있으면 실제 배포는 건너뛴다. 배포를 멈출 때는 해당 변수를 끄고, 이미 진행 중인 실행의 결과를 확인한다.
 
+- 동일한 홈페이지 전용 토큰을 두 환경에 넣을 수 있다. 값은 채팅이나 로그로 전달하지 않는다. 환경별 등록은 `gh secret set CLOUDFLARE_WORKER_TOKEN -R yimsemin/subproject -e public-develop-preview`와 `gh secret set CLOUDFLARE_WORKER_TOKEN -R yimsemin/subproject -e production-workers`의 대화형 입력을 사용한다. 교체 순서와 만료 영향은 [공통 정책](../../../docs/cloudflare-cutover.md#배포-정책-적용과-인계)을 따른다.
+
 ## 실패 및 복구
 
 - 정식판은 업로드한 버전의 주소에서 한·영 홈페이지와 대표 정적 파일을 검증한 뒤 같은 버전을 승격한다. 운영 확인에 실패하면 그 버전이 아직 운영 중일 때만 같은 Worker의 직전 버전을 복원한다. 후보·직전 버전 번호는 실행 로그, 현재 활성 버전은 Cloudflare Deployments 또는 Wrangler에서 확인한다.
