@@ -7,15 +7,21 @@ const target = "https://develop-finalpptx.subproject.workers.dev";
 const reject = () => assert.fail("Unexpected upstream call");
 const request = (path, init) => new Request(root + path, init);
 
-test("home shows the available preview without calling an upstream", async () => {
-  const page = await routePreview(request("/"), reject);
-  assert.equal(page.status, 200);
-  assert.equal(page.headers.get("x-robots-tag"), "noindex");
-  assert.match(await page.text(), /href="\/pptx\//);
+test("home and shared assets use only the homepage develop preview", async () => {
+  for (const path of ["/", "/?lang=en", "/style.css", "/_shared/launcher/v2.js"]) {
+    const page = await routePreview(request(path), (url) => {
+      assert.equal(url.href, "https://develop-grim-subproject.subproject.workers.dev" + path);
+      return new Response("homepage preview");
+    });
+    assert.equal(await page.text(), "homepage preview");
+    assert.equal(page.headers.get("x-robots-tag"), "noindex");
+  }
+  assert.equal((await routePreview(request("/en/?x=1"), reject)).headers.get("location"), "/?x=1&lang=en");
+  assert.equal((await routePreview(request("/tools/"), reject)).headers.get("location"), "/");
 });
 
 test("unavailable paths never fall through to live services", async () => {
-  for (const path of ["/blockplan/", "/pptxish/", "/pptx/%2Felsewhere", "/tools/wakeup/"]) {
+  for (const path of ["/blockplanish/", "/pptxish/", "/pptx/%2Felsewhere", "/tools/wakeupish/", "/_shared/unknown.js"]) {
     assert.equal((await routePreview(request(path), reject)).status, 404);
   }
   assert.equal((await routePreview(new Request("https://subproject.kr/pptx/"), reject)).status, 404);
@@ -70,4 +76,43 @@ test("Uthabiti uses only its public develop Preview and keeps the mounted URL", 
   });
   assert.equal(await r.text(), "Uthabiti");
   assert.equal((await routePreview(request("/uthabiti/enka-api/uid/invalid", { method: "POST" }), reject)).status, 405);
+});
+
+
+test("aggregate tools and BlockPlan remain under their own mounts", async () => {
+  for (const path of ["/tools/wakeup/sw.js", "/tools/simple-light/?lang=en", "/tools/videoready/"]) {
+    const result = await routePreview(request(path), (url) => {
+      assert.equal(url.href, "https://develop-pwns-subproject-tools.subproject.workers.dev" + path);
+      return new Response("tool");
+    });
+    assert.equal(await result.text(), "tool");
+  }
+  const result = await routePreview(request("/blockplan/topdesign"), (url) => {
+    assert.equal(url.href, "https://develop-nick-blockplan.subproject.workers.dev/blockplan/topdesign");
+    return new Response("topdesign");
+  });
+  assert.equal(await result.text(), "topdesign");
+});
+
+
+test("only the exact TrackTXT resolver forwards bounded anonymous JSON POST", async () => {
+  const path = "/tools/tracktxt/api/resolve";
+  const body = '{"url":"https://open.spotify.com/track/example"}';
+  const post = (path, body, headers = {}) =>
+    request(path, { method: "POST", body, headers: { "Content-Type": "application/json", ...headers } });
+  const result = await routePreview(post(path, body, {
+    Cookie: "a=b", Authorization: "Bearer x", Origin: root,
+  }), async (url, init) => {
+    assert.equal(url.href, "https://develop-hagg-subproject-tracktxt.subproject.workers.dev" + path);
+    assert.equal(await init.body.text(), body);
+    assert.equal(init.headers.get("content-type"), "application/json");
+    for (const key of ["origin", "cookie", "authorization"]) assert.equal(init.headers.get(key), null);
+    return Response.json({ ok: true });
+  });
+  assert.deepEqual(await result.json(), { ok: true });
+  assert.equal((await routePreview(post(path + "/", body), reject)).status, 405);
+  assert.equal((await routePreview(post(path, body, { Origin: "https://elsewhere.example" }), reject)).status, 403);
+  assert.equal((await routePreview(post(path, body, { "Content-Type": "text/plain" }), reject)).status, 415);
+  assert.equal((await routePreview(post(path, "x".repeat(24_577)), reject)).status, 413);
+  assert.equal((await routePreview(post(path, body), () => Response.redirect(root + path))).status, 502);
 });
