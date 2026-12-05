@@ -11,6 +11,7 @@
 | `/estipdf/` | `estiPDF` | `estipdf` |
 | `/uthabiti/` | `uthabiti` | `uthabiti` |
 | `/pptx/` | `_finalpptx` | `finalpptx` |
+| `/moru/` | 비공개 전용 저장소 | `moru` |
 
 `/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
 
@@ -65,7 +66,7 @@
 
 ## Develop 미리보기
 
-[공용 미리보기](https://develop.subproject.workers.dev/)는 홈페이지와 운영 지도에 있는 서비스 8개의 develop 빌드를 정식판과 같은 경로에서 제공합니다. 검증한 빌드를 현재는 수동으로 갱신합니다. 공용 주소 연결·공개 기준·검증은 [미리보기 운영 기준](../deploy/preview-gateway/README.md)을 따릅니다.
+[공용 미리보기](https://develop.subproject.workers.dev/)는 홈페이지와 운영 지도에 있는 서비스의 develop 빌드를 정식판과 같은 경로에서 제공합니다. 검증한 빌드를 현재는 수동으로 갱신합니다. 공용 주소 연결·공개 기준·검증은 [미리보기 운영 기준](../deploy/preview-gateway/README.md)을 따릅니다.
 
 ## 이전 기록
 
