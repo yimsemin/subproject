@@ -3,9 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { targetFor, verifyPackage } from "./dispatch.mjs";
+import { targetFor, verifyPackage, channelFor, changesHomepage } from "./dispatch.mjs";
 const env = {
-  GITHUB_EVENT_NAME: "push", GITHUB_REF: "refs/heads/develop",
+  GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/develop",
   GITHUB_REPOSITORY: "yimsemin/_finalpptx", GITHUB_SHA: "a".repeat(40),
 };
 const config = {
@@ -27,13 +27,18 @@ test("known exact repository selects only its Worker", () => {
   assert.throws(() => targetFor({ ...env, GITHUB_REPOSITORY: "fork/_finalpptx" }));
   assert.throws(() => targetFor({ ...env, GITHUB_REPOSITORY: "yimsemin/constructor" }));
 });
-test("main, tags, manual events and PRs cannot deploy", () => {
-  for (const ref of ["refs/heads/main", "refs/tags/develop", "refs/pull/3/merge"]) {
-    assert.throws(() => targetFor({ ...env, GITHUB_REF: ref }));
-  }
-  for (const event of ["pull_request", "pull_request_target", "workflow_dispatch", "schedule"]) {
-    assert.throws(() => targetFor({ ...env, GITHUB_EVENT_NAME: event }));
-  }
+test("eligible branch and event pairs stay separate", () => {
+  assert.equal(channelFor(env), "preview");
+  assert.equal(channelFor({ ...env, GITHUB_REF: "refs/heads/main", GITHUB_EVENT_NAME: "push" }), "production");
+  assert.equal(channelFor({ ...env, GITHUB_REF: "refs/heads/main" }), "production");
+  for (const event of ["push", "pull_request", "pull_request_target", "schedule"]) assert.equal(channelFor({ ...env, GITHUB_EVENT_NAME: event }), null);
+  for (const ref of ["refs/tags/develop", "refs/pull/3/merge", "refs/heads/work"]) assert.equal(channelFor({ ...env, GITHUB_REF: ref }), null);
+});
+test("docs and gateway-only state do not redeploy the homepage", () => {
+  assert.equal(changesHomepage(["README.md", "docs/cloudflare-cutover.md", "deploy/preview-gateway/worker.mjs", ".github/workflows/deploy-homepage.yml"]), false);
+  assert.equal(changesHomepage(["README.md", "src/data/projects.json"]), true);
+  assert.equal(changesHomepage(["scripts/build.mjs"]), true);
+  assert.equal(changesHomepage(["scripts/worker.test.mjs"]), false);
 });
 test("a static, scoped preview package passes", (t) => {
   assert.equal(verifyPackage(fixture(t), env), "finalpptx");
