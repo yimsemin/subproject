@@ -20,6 +20,12 @@
   "footer": "© subProject",
   "langSwitchText": "한국어",
   "langSwitchLabel": "한국어로 보기",
+  "theme": {
+    "label": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "notFoundTitle": "Page not found",
   "notFoundBody": "The address has changed or the page does not exist.",
   "notFoundHome": "Back to start",

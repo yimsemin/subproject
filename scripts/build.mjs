@@ -94,8 +94,15 @@ ${LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${canonical(l)
   <a class="skip" href="#main">${esc(t.skip)}</a>
   <div class="shell">
     <header class="site-header">
-      <a class="brand" href="${base(lang)}"><picture><source media="(prefers-color-scheme: dark)" srcset="/logo-dark.png"><img src="/logo-light.png" width="612" height="344" alt="${esc(t.siteName)}"></picture></a>
-      <a class="lang" href="${base(other)}" hreflang="${other}" lang="${other}" aria-label="${esc(t.langSwitchLabel)}">${esc(t.langSwitchText)}</a>
+      <a class="brand" href="${base(lang)}"><picture><source data-theme-logo media="(prefers-color-scheme: dark)" srcset="/logo-dark.png"><img src="/logo-light.png" width="612" height="344" alt="${esc(t.siteName)}"></picture></a>
+      <div class="header-settings">
+        <a class="lang" href="${base(other)}" hreflang="${other}" lang="${other}" aria-label="${esc(t.langSwitchLabel)}">${esc(t.langSwitchText)}</a>
+        <select class="theme" aria-label="${esc(t.theme.label)}" data-theme-preference hidden>
+          <option value="system">${esc(t.theme.system)}</option>
+          <option value="light">${esc(t.theme.light)}</option>
+          <option value="dark">${esc(t.theme.dark)}</option>
+        </select>
+      </div>
     </header>
 
     <main id="main">
