@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { activeVersion, publishProduction, uploadedVersion } from "./publish-homepage.mjs";
+
+const old = "11111111-1111-4111-8111-111111111111";
+const next = "22222222-2222-4222-8222-222222222222";
+const production = "https://subproject.kr";
+function fixture({ newer = false, candidateBad = false, publicBad = false, external = false } = {}) {
+  let active = old;
+  const commands = [];
+  return { commands, deps: {
+    current: () => active,
+    upload: () => next,
+    probe: (url) => {
+      if (candidateBad && url !== production) throw new Error("Candidate failed");
+      if (publicBad && url === production) {
+        if (external) active = "33333333-3333-4333-8333-333333333333";
+        throw new Error("Published check failed");
+      }
+    },
+    latest: () => !newer,
+    promote: (version) => { commands.push(version); active = version; },
+    log: () => {},
+  } };
+}
+test("stale and bad candidates never replace production", async () => {
+  const a = fixture({ newer: true });
+  assert.equal(await publishProduction(a.deps), "superseded");
+  assert.deepEqual(a.commands, []);
+  const b = fixture({ candidateBad: true });
+  await assert.rejects(publishProduction(b.deps), /Candidate failed/);
+  assert.deepEqual(b.commands, []);
+});
+test("only exact verified candidate is promoted, and failed health restores previous", async () => {
+  const a = fixture();
+  assert.equal(await publishProduction(a.deps), "published");
+  assert.deepEqual(a.commands, [next]);
+  const b = fixture({ publicBad: true });
+  await assert.rejects(publishProduction(b.deps), /Published check failed/);
+  assert.deepEqual(b.commands, [next, old]);
+});
+test("rollback does not overwrite another deployment", async () => {
+  const a = fixture({ publicBad: true, external: true });
+  await assert.rejects(publishProduction(a.deps), /Published check failed/);
+  assert.deepEqual(a.commands, [next]);
+});
+test("accepts only a scoped version upload and an unambiguous previous version", () => {
+  const r = { type: "version-upload", worker_name: "subproject", version_id: next };
+  assert.equal(uploadedVersion(JSON.stringify(r)), next);
+  assert.throws(() => uploadedVersion(JSON.stringify({ ...r, worker_name: "develop" })));
+  assert.equal(activeVersion({ deployments: [{ versions: [{version_id: old, percentage: 100}] }] }), old);
+  assert.throws(() => activeVersion({ deployments: [{ versions: [{version_id: old, percentage: 60}] }] }));
+});
