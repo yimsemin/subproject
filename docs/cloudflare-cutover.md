@@ -7,10 +7,10 @@
 | `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject` |
 | `/tools/wakeup/`, `/tools/simple-light/`, `/tools/videoready/` | `subproject-tools` | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
-| `/blockplan/` | `blockplan` | `subproject-blockplan` |
-| `/estipdf/` | `estiPDF` | `subproject-estipdf` |
-| `/uthabiti/` | `uthabiti` | `subproject-uthabiti` |
-| `/pptx/` | `_finalpptx` | `subproject-pptx` |
+| `/blockplan/` | `blockplan` | `blockplan` |
+| `/estipdf/` | `estiPDF` | `estipdf` |
+| `/uthabiti/` | `uthabiti` | `uthabiti` |
+| `/pptx/` | `_finalpptx` | `finalpptx` |
 
 `/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
 
@@ -44,10 +44,14 @@
 | `subproject` | `95b7daf3-5c2c-479d-a621-24a205ff7959` | 현재 버전은 새 공유 자산만 추가하는 배포의 복구 후보로 보존 |
 | `subproject-tools` | `fb253e22-f6b3-426d-ab29-8b8ff566dab1` | `1b919a31-2501-49eb-bcfb-a7871b8625eb` |
 | `subproject-tracktxt` | `57653481-ef4d-4a52-a9ae-8842b6489ca9` | `c84d41da-cc93-4279-b7b4-40cf01309a35` |
-| `subproject-blockplan` | `697e61ac-e6fc-4087-bba6-e46a23ac06ce` | 직전 Worker 운영본 없음 |
-| `subproject-estipdf` | `be88bddb-ca47-48e9-a87c-b2125364bbc9` | `cf17719a-4e07-40cf-b94f-ca4d21060486` |
-| `subproject-uthabiti` | `5060fc33-2eb1-463c-bf8e-67d8d3798d8b` | 직전 Worker 운영본 없음 |
-| `subproject-pptx` | `d6d079e8-6ec1-461d-8bfb-3bce2ff2725b` | `96694740-155f-4544-952c-a689568754d0` |
+| `blockplan` | `697e61ac-e6fc-4087-bba6-e46a23ac06ce` | 직전 Worker 운영본 없음 |
+| `estipdf` | `be88bddb-ca47-48e9-a87c-b2125364bbc9` | `cf17719a-4e07-40cf-b94f-ca4d21060486` |
+| `uthabiti` | `5060fc33-2eb1-463c-bf8e-67d8d3798d8b` | 직전 Worker 운영본 없음 |
+| `finalpptx` | `d6d079e8-6ec1-461d-8bfb-3bce2ff2725b` | `96694740-155f-4544-952c-a689568754d0` |
+
+## Develop 미리보기
+
+[공용 미리보기](https://develop.subproject.workers.dev/)는 develop Worker가 관리합니다. 정식판과 같은 경로를 사용하며, 연결을 확인한 [PPTX](https://develop.subproject.workers.dev/pptx/)부터 제공합니다. 등록되지 않은 경로는 운영판으로 넘기지 않습니다. 개별 Worker의 미리보기 배포와 공용 경로 추가·점검은 [미리보기 운영 기준](../deploy/preview-gateway/README.md)을 따릅니다.
 
 ## 이전 기록
 
@@ -157,3 +161,5 @@
 ### 기존 도메인 종료 준비
 
 2026-12-05 KST에 기존 앱 서브도메인 8개를 전용 리디렉션 Worker로 전환했습니다. 각 호스트의 프록시된 A 레코드와 정확한 Worker 라우트만 연말까지 유지합니다. 기존 Pages 프로젝트의 삭제 여부와 새 서비스 동작은 별개입니다. 주소별 동작과 검증은 [기존 도메인 리디렉션 운영](../deploy/legacy-redirects/README.md)을 따릅니다.
+
+- 2026-12-05: 독립 서비스의 Worker 이름을 blockplan, estipdf, uthabiti, finalpptx로 정리했습니다. 운영 공개 주소와 배포는 변경하지 않았습니다.
