@@ -21,7 +21,7 @@ test("home and shared assets use only the homepage develop preview", async () =>
 });
 
 test("unavailable paths never fall through to live services", async () => {
-  for (const path of ["/blockplanish/", "/pptxish/", "/pptx/%2Felsewhere", "/tools/wakeupish/", "/tools/qrish/", "/_shared/unknown.js"]) {
+  for (const path of ["/blockplanish/", "/pptxish/", "/pptx/%2Felsewhere", "/tools/_unknown/", "/tools/qr/%2fother", "/_shared/unknown.js"]) {
     assert.equal((await routePreview(request(path), reject)).status, 404);
   }
   assert.equal((await routePreview(new Request("https://subproject.kr/pptx/"), reject)).status, 404);
@@ -80,7 +80,7 @@ test("Uthabiti uses only its public develop Preview and keeps the mounted URL", 
 
 
 test("aggregate tools and BlockPlan remain under their own mounts", async () => {
-  for (const path of ["/tools/wakeup/sw.js", "/tools/simple-light/?lang=en", "/tools/videoready/", "/tools/qr/?lang=en", "/tools/qr/encoder.js"]) {
+  for (const path of ["/tools/wakeup/sw.js", "/tools/simple-light/?lang=en", "/tools/videoready/", "/tools/qr/?lang=en", "/tools/qr/encoder.js", "/tools/future-tool/", "/tools/future-tool/assets/script.js?build=1"]) {
     const result = await routePreview(request(path), (url) => {
       assert.equal(url.href, "https://develop-pwns-subproject-tools.subproject.workers.dev" + path);
       return new Response("tool");
@@ -127,4 +127,27 @@ test("routes Moru without widening the match", async () => {
   });
   assert.equal(result.status, 200);
   assert.equal((await routePreview(request("/morux/"), () => { throw Error("Unexpected upstream"); })).status, 404);
+});
+
+test("new aggregate paths canonicalize without an edit and never fall back to production", async () => {
+  const target = "https://develop-pwns-subproject-tools.subproject.workers.dev";
+  const slashless = await routePreview(request("/tools/future-tool?lang=en"), reject);
+  assert.equal(slashless.headers.get("location"), "/tools/future-tool/?lang=en");
+  let calls = 0;
+  const unknown = await routePreview(request("/tools/unknown-tool/"), (url) => {
+    calls++; assert.equal(url.href, target + "/tools/unknown-tool/");
+    return new Response("not built", { status: 404, headers: { "Set-Cookie": "ignored" } });
+  });
+  assert.equal(calls, 1);
+  assert.equal(unknown.status, 404);
+  assert.equal(unknown.headers.get("set-cookie"), null);
+  assert.equal(unknown.headers.get("x-robots-tag"), "noindex");
+  assert.equal((await routePreview(request("/tools/future-tool/", { method: "POST" }), reject)).status, 405);
+  assert.equal((await routePreview(request("/tools/future-tool/"), () => Response.redirect("https://subproject.kr/tools/future-tool/"))).status, 502);
+  assert.equal((await routePreview(request("/tools/future-tool/"), () => Response.redirect(target + "/tools/other-tool/"))).status, 502);
+  const special = await routePreview(request("/tools/tracktxt/"), (url) => {
+    assert.equal(url.origin, "https://develop-hagg-subproject-tracktxt.subproject.workers.dev");
+    return new Response("independent");
+  });
+  assert.equal(await special.text(), "independent");
 });
