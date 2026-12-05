@@ -84,7 +84,7 @@ for (const path of ["/en", "/en/", "/en/index", "/en/index.html"]) {
   console.log(`OK ${path} → /?lang=en with other parameters preserved`);
 }
 
-for (const path of ["/pptx", "/blockplan", "/estipdf", "/uthabiti"]) {
+for (const path of ["/pptx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]) {
   const query = "?lang=en&tag=1&tag=2";
   for (const method of ["GET", "HEAD"]) {
     const response = await get(path + query, method);

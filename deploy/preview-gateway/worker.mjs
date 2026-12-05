@@ -2,6 +2,7 @@ const host = "develop.subproject.workers.dev";
 // Verified named Preview origins, not production workers or request-controlled targets.
 const homepage = "https://develop-grim-subproject.subproject.workers.dev";
 const routes = [
+  { path: "/moru/", upstream: "https://develop-toby-moru.subproject.workers.dev" },
   { path: "/pptx/", upstream: "https://develop-finalpptx.subproject.workers.dev" },
   { path: "/uthabiti/", upstream: "https://develop-dwam-uthabiti.subproject.workers.dev" },
   { path: "/blockplan/", upstream: "https://develop-nick-blockplan.subproject.workers.dev" },
