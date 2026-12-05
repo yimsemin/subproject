@@ -1,0 +1,14 @@
+name: Publish public develop preview
+
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    uses: ./.github/workflows/develop-preview-reusable.yml
+    with:
+      policy-ref: c4db7f2a85686255f7765a064f46b28569070c72
