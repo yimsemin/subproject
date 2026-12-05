@@ -41,7 +41,7 @@ npm run check   # 빌드 및 검사, 테스트
 
 ## 배포
 
-운영 홈페이지 `subproject.kr`은 Cloudflare Worker `subproject-root`에서 제공하며 `npm run build:workers`로 빌드합니다. 기존 Cloudflare Pages 프로젝트는 복구용으로 유지하며, Pages 빌드는 `npm run build`, 출력은 `dist`입니다. [브랜치별 배포 흐름](AGENTS.md#브랜치-운영) · [Workers 전환 및 복구 기록](docs/cloudflare-cutover.md)
+운영 홈페이지 `subproject.kr`은 Cloudflare Worker `subproject`에서 제공하며 `npm run build:workers`로 빌드합니다. 기존 Cloudflare Pages 프로젝트는 복구용으로 유지하며, Pages 빌드는 `npm run build`, 출력은 `dist`입니다. [브랜치별 배포 흐름](AGENTS.md#브랜치-운영) · [Workers 전환 및 복구 기록](docs/cloudflare-cutover.md)
 
 ### Workers 빌드와 미리보기
 

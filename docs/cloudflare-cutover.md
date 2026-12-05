@@ -4,7 +4,7 @@
 
 | 공개 경로 | 소스 저장소 | 운영 Worker |
 | --- | --- | --- |
-| `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject-root` |
+| `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject` |
 | `/tools/wakeup/`, `/tools/simple-light/`, `/tools/videoready/` | `subproject-tools` | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
 | `/blockplan/` | `blockplan` | `subproject-blockplan` |
@@ -41,7 +41,7 @@
 
 | Worker | 확인한 운영 버전 | 최근 운영 복구 후보 |
 | --- | --- | --- |
-| `subproject-root` | `95b7daf3-5c2c-479d-a621-24a205ff7959` | 현재 버전은 새 공유 자산만 추가하는 배포의 복구 후보로 보존 |
+| `subproject` | `95b7daf3-5c2c-479d-a621-24a205ff7959` | 현재 버전은 새 공유 자산만 추가하는 배포의 복구 후보로 보존 |
 | `subproject-tools` | `fb253e22-f6b3-426d-ab29-8b8ff566dab1` | `1b919a31-2501-49eb-bcfb-a7871b8625eb` |
 | `subproject-tracktxt` | `57653481-ef4d-4a52-a9ae-8842b6489ca9` | `c84d41da-cc93-4279-b7b4-40cf01309a35` |
 | `subproject-blockplan` | `697e61ac-e6fc-4087-bba6-e46a23ac06ce` | 직전 Worker 운영본 없음 |
@@ -50,6 +50,8 @@
 | `subproject-pptx` | `d6d079e8-6ec1-461d-8bfb-3bce2ff2725b` | `96694740-155f-4544-952c-a689568754d0` |
 
 ## 이전 기록
+
+2026-12-05: 운영 Worker의 이름만 `subproject-root`에서 `subproject`로 변경했습니다. 동일 Worker의 커스텀 도메인, 운영 및 복구 버전은 유지했습니다. `subproject-root-preview`는 기존 격리 검증용이며 운영 대상이 아닙니다.
 
 아래는 2026년 12월 3일의 전환 이력입니다. 각 시점의 버전과 복구 주소를 현재 운영값으로 사용하지 않습니다.
 
