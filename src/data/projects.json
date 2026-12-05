@@ -83,6 +83,21 @@
     }
   },
   {
+    "id": "qr",
+    "name": "QR 코드 만들기",
+    "nameEn": "QR Code Generator",
+    "category": "utility",
+    "status": "available",
+    "visibility": "private",
+    "listed": true,
+    "url": "https://subproject.kr/tools/qr/",
+    "linkLangQuery": true,
+    "summary": {
+      "ko": "주소나 문구를 붙여넣어 브라우저에서 QR 코드를 만들고, 고화질 PNG나 인쇄 크기가 지정된 SVG로 저장합니다.",
+      "en": "Turn a link or text into a QR code in your browser. Save a high-resolution PNG or an SVG with a specified print size."
+    }
+  },
+  {
     "id": "blockplan",
     "name": "BlockPlan",
     "category": "custom",
