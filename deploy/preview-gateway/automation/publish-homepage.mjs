@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
-import { channelFor, verifyPackage } from "./dispatch.mjs";
+import { changesHomepage, channelFor, verifyPackage } from "./dispatch.mjs";
 
 const stable = "https://subproject.kr";
 const publicPreview = "https://develop.subproject.workers.dev";
@@ -62,8 +62,18 @@ async function main(dir, wrangler) {
   const branch = channel === "preview" ? "develop" : "main";
   const { CLOUDFLARE_API_TOKEN: _cf, ...githubEnv } = env;
   const { GH_TOKEN: _gh, ...cloudflareEnv } = env;
-  const latest = () => execFileSync("gh", ["api", "repos/yimsemin/subproject/git/ref/heads/" + branch,
-    "--jq", ".object.sha"], { env: githubEnv, encoding: "utf8" }).trim() === env.GITHUB_SHA;
+  const latest = () => {
+    const tip = execFileSync("gh", ["api", "repos/yimsemin/subproject/git/ref/heads/" + branch,
+      "--jq", ".object.sha"], { env: githubEnv, encoding: "utf8" }).trim();
+    if (!/^[0-9a-f]{40}$/.test(tip)) throw new Error("Invalid latest branch commit");
+    if (tip === env.GITHUB_SHA) return true;
+    if (channel !== "production") return false;
+    // A later documentation merge must not suppress a runtime change already queued for release.
+    execFileSync("git", ["fetch", "--quiet", "--no-tags", "--depth=1", "origin", tip], { env: githubEnv });
+    const files = execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", env.GITHUB_SHA, tip, "--"],
+      { env: githubEnv, encoding: "utf8" });
+    return !changesHomepage(files.split("\0"));
+  };
   if (!latest()) { console.log("A newer " + branch + " commit exists; skipping"); return; }
   const api = "https://api.cloudflare.com/client/v4/accounts/" + env.CLOUDFLARE_ACCOUNT_ID +
     "/workers/scripts/subproject/deployments";
