@@ -5,7 +5,7 @@
 | 공개 경로 | 소스 저장소 | 운영 Worker |
 | --- | --- | --- |
 | `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject` |
-| `/tools/wakeup/`, `/tools/simple-light/`, `/tools/videoready/` | `subproject-tools` | `subproject-tools` |
+| `/tools/wakeup/`, `/tools/simple-light/`, `/tools/videoready/`, `/tools/qr/` | `subproject-tools` | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
 | `/blockplan/` | `blockplan` | `blockplan` |
 | `/estipdf/` | `estiPDF` | `estipdf` |
@@ -21,8 +21,8 @@
 
 | 바뀐 것 | 담당 저장소에서 검증 | 운영 주소에서 한 번 확인 |
 | --- | --- | --- |
-| 홈·언어 이동·공용 홈 버튼 | `subproject`: `npm run check`와 루트 Worker 미리보기 검사. 공용 파일의 응답과 버튼 자체의 동작은 여기서 책임집니다. | 홈의 영향받은 링크를 확인합니다. 공용 버튼 수정이라면 연결된 네 도구에서 버튼 노출과 홈 이동, 좁은 화면 겹침을 확인합니다. 도구 핵심 기능은 다시 검사하지 않습니다. |
-| Wakeup·Simple Light·VideoReady | `subproject-tools`: 도구 테스트와 통합 빌드, 앱이 소유한 경로·정적 자산·홈 버튼 연결, 필요한 경우 배포 자산 호환성. | 바뀐 도구의 핵심 흐름과 같은 Worker에 묶인 나머지 도구의 진입만 확인합니다. `/tools/*` 경로 설정을 건드렸다면 TrackTXT가 여전히 별도 Worker로 연결되는지도 확인합니다. |
+| 홈·언어 이동·공용 홈 버튼 | `subproject`: `npm run check`와 루트 Worker 미리보기 검사. 공용 파일의 응답과 버튼 자체의 동작은 여기서 책임집니다. | 홈의 영향받은 링크를 확인합니다. 공용 버튼 수정이라면 연결된 도구에서 버튼 노출과 홈 이동, 좁은 화면 겹침을 확인합니다. 도구 핵심 기능은 다시 검사하지 않습니다. |
+| Wakeup·Simple Light·VideoReady·QR | `subproject-tools`: 도구 테스트와 통합 빌드, 앱이 소유한 경로·정적 자산·홈 버튼 연결, 필요한 경우 배포 자산 호환성. | 바뀐 도구의 핵심 흐름과 같은 Worker에 묶인 나머지 도구의 진입만 확인합니다. `/tools/*` 경로 설정을 건드렸다면 TrackTXT가 여전히 별도 Worker로 연결되는지도 확인합니다. |
 | 독립 Worker·주소·Route·리디렉션 | 각 도구 저장소는 자체 기능과 배포본을, `subproject` 운영 지도는 공개 주소·Worker 우선순위·구 주소 전환을 관리합니다. | 새 주소와 경계에 있는 이웃 주소를 확인하고, 기존 주소를 바꿨다면 리디렉션이나 기존 API 동작을 확인합니다. |
 
 각 저장소의 PR 검사는 그대로 활용합니다. 앱 안의 연결 방식 검사와 배포 뒤 실제 도메인 연결 검사는 서로 다른 실패를 잡습니다. 양쪽에서 운영 화면을 전수 재검사하지 말고, 변경을 배포한 쪽에서 영향받은 경로를 한 번 확인해 결과를 기록합니다. 미리보기에서는 빌드 파일과 응답을 그대로 비교합니다. 운영의 `robots.txt`는 Cloudflare가 관리 규칙을 덧붙일 수 있으므로, 운영에서는 필요한 접근 정책이 유지되는지 별도로 확인합니다.
@@ -39,7 +39,7 @@
 
 1. 작업 PR과 담당 저장소의 검사를 통과한 커밋을 확인합니다. 앱 버전 배포에서 DNS, Route 및 기존 Pages는 변경하지 않습니다.
 2. 운영에 올리기 직전 Cloudflare에서 대상 Worker와 현재 100% 버전을 확인합니다. 해당 버전을 복구 후보로 기록하고, 프리뷰에서 해당 공개 경로와 이웃 경로를 확인합니다.
-3. `subproject-tools`는 세 도구가 한 번에 배포·복구됩니다. VideoReady가 참조하는 파일 경로가 바뀌는 경우 [호환 자산 절차](https://github.com/yimsemin/subproject-tools/blob/main/docs/release-assets.md)를 따라 기존 탭과 새 탭을 두 방향으로 확인합니다.
+3. `subproject-tools`는 도구가 한 번에 배포·복구됩니다. VideoReady가 참조하는 파일 경로가 바뀌는 경우 [호환 자산 절차](https://github.com/yimsemin/subproject-tools/blob/main/docs/release-assets.md)를 따라 기존 탭과 새 탭을 두 방향으로 확인합니다.
 4. 정확히 검증한 버전만 활성화합니다. 배포 후 현재 버전과 주요 공개 링크를 확인합니다. 실패하면 **같은 Worker의 검증된 복구 버전**으로만 되돌리고 동일한 링크를 다시 확인합니다. 일상적인 파일 변경 복구를 위해 도메인 연결을 해제하지 않습니다.
 
 운영 기록에는 커밋·Worker·활성 버전·검증 시각·복구 후보를 남깁니다. 비밀값은 넣지 않습니다.
@@ -52,7 +52,7 @@
 | --- | --- | --- |
 | 기준 | 홈페이지 | 한·영과 공용 정적 파일이 검증한 버전과 일치하고 미리보기 갱신이 정식판을 바꾸지 않아야 합니다. |
 | 일반 서비스 | FinalPPTX, EstiPDF, Uthabiti, BlockPlan | 검사는 병렬로 준비하고 활성화는 Worker별로 합니다. PPTX 파일 정보 표시, EstiPDF PDF 출력, Uthabiti 예시 계산, BlockPlan 샘플 가져오기·내보내기로 확인합니다. 기존 미리보기 안내를 보존하고 무관한 기능 변경을 함께 승격하지 않습니다. |
-| 특수 배포 | TrackTXT, 통합 도구 | TrackTXT는 인증정보 없이 공개 예제로 API를 검사하고 캐시 격리·요청 제한을 보존합니다. 통합 도구는 세 진입점과 이전 탭·새 탭을 검증하고, 현재 운영 버전에 대응하는 완전한 VideoReady 자산 없이 활성화하지 않습니다. |
+| 특수 배포 | TrackTXT, 통합 도구 | TrackTXT는 인증정보 없이 공개 예제로 API를 검사하고 캐시 격리·요청 제한을 보존합니다. 통합 도구는 각 진입점과 이전 탭·새 탭을 검증하고, 현재 운영 버전에 대응하는 완전한 VideoReady 자산 없이 활성화하지 않습니다. |
 
 **적용 완료 기준:** 담당 저장소의 PR 검사를 통과하고, 공개 develop 수동 배포가 정식 버전을 바꾸지 않으며, main의 정상 코드 병합에서 자동 배포가 실제로 한 번 성공해야 합니다. 문서 변경은 재배포하지 않고, 장애 때 같은 Worker만 복구할 수 있어야 합니다. 첫 main 자동 반영을 확인하기 전에는 ‘설정 완료, 자동 실행 미확인’으로 구분합니다.
 
