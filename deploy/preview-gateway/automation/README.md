@@ -5,7 +5,7 @@
 ## 실행
 
 - [Deploy homepage](https://github.com/yimsemin/subproject/actions/workflows/deploy-homepage.yml) → **Run workflow** → **develop**: 공개 미리보기만 갱신한다. 정식판을 다시 배포할 때만 **main**을 고른다. 과거 버전을 복구하려면 아래 절차를 사용한다.
-- main의 앱 변경은 같은 워크플로가 자동으로 처리한다. 각 실행이 선택한 채널·커밋·검사 및 배포 결과는 Actions 로그에서 확인한다. 동시 발행은 한 건으로 제한하고, 최신 커밋이 아니면 승격하지 않는다.
+- main의 앱 변경은 같은 워크플로가 자동으로 처리한다. 각 실행이 선택한 채널·커밋·검사 및 배포 결과는 Actions 로그에서 확인한다. 동시 발행은 한 건으로 제한하고, 더 최신인 런타임 변경이 있으면 이전 정식 후보를 승격하지 않는다. 뒤이어 문서만 병합된 경우에는 검증을 마친 런타임 후보를 계속 배포한다.
 - GitHub 환경 `public-develop-preview`는 develop만, `production-workers`는 main만 허용한다. 각 환경에는 `CLOUDFLARE_ACCOUNT_ID` 변수와, 해당 Worker만 편집할 수 있는 만료일 있는 `CLOUDFLARE_WORKER_TOKEN` 시크릿을 넣는다. 같은 Worker의 미리보기 토큰도 정식판을 수정할 권한이 있으므로, 환경 제한을 Cloudflare의 미리보기 전용 권한으로 혼동하지 않는다.
 - 환경 제한과 토큰을 검증한 뒤에만 저장소 변수 `PUBLIC_DEVELOP_PREVIEW_ENABLED`, `PRODUCTION_DEPLOY_ENABLED`를 채널별로 켠다. 꺼져 있으면 실제 배포는 건너뛴다. 배포를 멈출 때는 해당 변수를 끄고, 이미 진행 중인 실행의 결과를 확인한다.
 
