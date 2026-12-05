@@ -9,6 +9,7 @@ const routes = [
   { path: "/tools/wakeup/", upstream: "https://develop-pwns-subproject-tools.subproject.workers.dev" },
   { path: "/tools/simple-light/", upstream: "https://develop-pwns-subproject-tools.subproject.workers.dev" },
   { path: "/tools/videoready/", upstream: "https://develop-pwns-subproject-tools.subproject.workers.dev" },
+  { path: "/tools/qr/", upstream: "https://develop-pwns-subproject-tools.subproject.workers.dev" },
   { path: "/estipdf/", upstream: "https://develop-wade-estipdf.subproject.workers.dev" },
   { path: "/tools/tracktxt/", upstream: "https://develop-hagg-subproject-tracktxt.subproject.workers.dev" },
 ];

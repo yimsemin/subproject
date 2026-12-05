@@ -21,7 +21,7 @@ test("home and shared assets use only the homepage develop preview", async () =>
 });
 
 test("unavailable paths never fall through to live services", async () => {
-  for (const path of ["/blockplanish/", "/pptxish/", "/pptx/%2Felsewhere", "/tools/wakeupish/", "/_shared/unknown.js"]) {
+  for (const path of ["/blockplanish/", "/pptxish/", "/pptx/%2Felsewhere", "/tools/wakeupish/", "/tools/qrish/", "/_shared/unknown.js"]) {
     assert.equal((await routePreview(request(path), reject)).status, 404);
   }
   assert.equal((await routePreview(new Request("https://subproject.kr/pptx/"), reject)).status, 404);
@@ -80,7 +80,7 @@ test("Uthabiti uses only its public develop Preview and keeps the mounted URL", 
 
 
 test("aggregate tools and BlockPlan remain under their own mounts", async () => {
-  for (const path of ["/tools/wakeup/sw.js", "/tools/simple-light/?lang=en", "/tools/videoready/"]) {
+  for (const path of ["/tools/wakeup/sw.js", "/tools/simple-light/?lang=en", "/tools/videoready/", "/tools/qr/?lang=en", "/tools/qr/encoder.js"]) {
     const result = await routePreview(request(path), (url) => {
       assert.equal(url.href, "https://develop-pwns-subproject-tools.subproject.workers.dev" + path);
       return new Response("tool");
