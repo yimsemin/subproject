@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -12,10 +13,19 @@ const targets = Object.freeze({
   "yimsemin/uthabiti": "uthabiti",
 });
 
+export function channelFor({ GITHUB_EVENT_NAME: event, GITHUB_REF: ref }) {
+  if (ref === "refs/heads/develop" && event === "workflow_dispatch") return "preview";
+  if (ref === "refs/heads/main" && ["push", "workflow_dispatch"].includes(event)) return "production";
+  return null;
+}
+
+export function changesHomepage(paths) {
+  return paths.some((file) => /^src\//.test(file) || /^scripts\/(?!.*\.test\.)/.test(file) ||
+    ["package.json", "package-lock.json", ".node-version", "wrangler.jsonc"].includes(file));
+}
+
 export function targetFor({ GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY, GITHUB_SHA }) {
-  if (GITHUB_EVENT_NAME !== "push" || GITHUB_REF !== "refs/heads/develop") {
-    throw new Error("Only pushes to refs/heads/develop may publish previews");
-  }
+  if (!channelFor({ GITHUB_EVENT_NAME, GITHUB_REF })) throw new Error("Event and ref cannot deploy");
   if (!/^[a-f0-9]{40}$/.test(GITHUB_SHA ?? "")) throw new Error("Invalid source commit");
   const repo = GITHUB_REPOSITORY?.toLowerCase();
   if (!Object.hasOwn(targets, repo)) throw new Error("Repository does not own a registered preview");
@@ -73,6 +83,18 @@ export function verifyPackage(dir, env = process.env) {
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
-  const worker = process.argv[2] ? verifyPackage(process.argv[2]) : targetFor(process.env);
-  console.log(worker);
+  if (process.argv[2] === "--select") {
+    const env = process.env;
+    let channel = channelFor(env);
+    if (channel) targetFor(env);
+    if (channel && env.GITHUB_EVENT_NAME === "push") {
+      if (!/^[a-f0-9]{40}$/.test(env.BEFORE ?? "") || /^0+$/.test(env.BEFORE)) throw new Error("Missing comparable main merge base");
+      const files = execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", env.BEFORE, env.GITHUB_SHA, "--"], { encoding: "utf8" });
+      if (!changesHomepage(files.split("\0"))) channel = null;
+    }
+    fs.appendFileSync(env.GITHUB_OUTPUT, "channel=" + (channel ?? "") + "\n");
+    console.log(channel ? "Selected " + channel : "No deployment selected");
+  } else {
+    console.log(process.argv[2] ? verifyPackage(process.argv[2]) : targetFor(process.env));
+  }
 }
