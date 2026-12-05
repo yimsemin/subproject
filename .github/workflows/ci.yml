@@ -20,3 +20,4 @@ jobs:
         with:
           node-version-file: .node-version
       - run: npm run check
+      - run: node --test .github/actions/static-worker-release/release.test.mjs
