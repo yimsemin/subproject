@@ -2,7 +2,7 @@
 
 subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 프로젝트를 한곳에서 둘러보는 사이트입니다. 반복 업무에 쓸 도구를 찾거나, 채용·협업을 검토하며 만든 결과물을 살펴볼 수 있습니다.
 
-[프로젝트 둘러보기](https://subproject.kr/) · [English](https://subproject.kr/?lang=en)
+[정식 배포](https://subproject.kr/) · [개발 미리보기](https://develop.subproject.workers.dev/) · [English](https://subproject.kr/?lang=en)
 
 - [**VideoReady**](https://subproject.kr/tools/videoready/)로 브라우저에서 영상 용량을 줄이거나 MP4로 변환할 수 있습니다.
 - [**Wakeup**](https://subproject.kr/tools/wakeup/)으로 브라우저에서 화면이 꺼지거나 잠기지 않게 할 수 있습니다.
