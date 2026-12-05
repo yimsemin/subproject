@@ -1,0 +1,37 @@
+name: Subproject static Worker release
+description: Build or publish an approved static Worker artifact from the owning repository.
+inputs:
+  mode:
+    description: select, package, or publish
+    required: true
+  dist:
+    description: App-owned build output to package
+    default: dist
+  directory:
+    description: Package directory
+    default: ""
+  wrangler:
+    description: Pinned Wrangler executable for publishing
+    default: ""
+outputs:
+  channel:
+    description: Deployment channel selected for this event
+    value: ${{ steps.release.outputs.channel }}
+runs:
+  using: composite
+  steps:
+    - id: release
+      shell: bash
+      env:
+        RELEASE_MODE: ${{ inputs.mode }}
+        RELEASE_DIST: ${{ inputs.dist }}
+        RELEASE_DIRECTORY: ${{ inputs.directory }}
+        RELEASE_WRANGLER: ${{ inputs.wrangler }}
+      run: |
+        set -euo pipefail
+        case "$RELEASE_MODE" in
+          select) node "$GITHUB_ACTION_PATH/package.mjs" select ;;
+          package) node "$GITHUB_ACTION_PATH/package.mjs" package "$RELEASE_DIST" "$RELEASE_DIRECTORY" ;;
+          publish) node "$GITHUB_ACTION_PATH/publish.mjs" "$RELEASE_DIRECTORY" "$RELEASE_WRANGLER" ;;
+          *) exit 2 ;;
+        esac
