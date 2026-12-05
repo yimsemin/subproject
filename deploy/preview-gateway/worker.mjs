@@ -6,13 +6,16 @@ const routes = [
   { path: "/pptx/", upstream: "https://develop-finalpptx.subproject.workers.dev" },
   { path: "/uthabiti/", upstream: "https://develop-dwam-uthabiti.subproject.workers.dev" },
   { path: "/blockplan/", upstream: "https://develop-nick-blockplan.subproject.workers.dev" },
-  { path: "/tools/wakeup/", upstream: "https://develop-pwns-subproject-tools.subproject.workers.dev" },
-  { path: "/tools/simple-light/", upstream: "https://develop-pwns-subproject-tools.subproject.workers.dev" },
-  { path: "/tools/videoready/", upstream: "https://develop-pwns-subproject-tools.subproject.workers.dev" },
-  { path: "/tools/qr/", upstream: "https://develop-pwns-subproject-tools.subproject.workers.dev" },
   { path: "/estipdf/", upstream: "https://develop-wade-estipdf.subproject.workers.dev" },
   { path: "/tools/tracktxt/", upstream: "https://develop-hagg-subproject-tracktxt.subproject.workers.dev" },
 ];
+const aggregateTools = "https://develop-pwns-subproject-tools.subproject.workers.dev";
+function mountFor(pathname) {
+  const specific = routes.find(({ path }) => pathname === path.slice(0, -1) || pathname.startsWith(path));
+  if (specific) return specific;
+  const slug = /^\/tools\/([a-z][a-z0-9-]{0,49})(?=\/|$)/.exec(pathname)?.[1];
+  return slug ? { path: "/tools/" + slug + "/", upstream: aggregateTools } : null;
+}
 const rootFiles = new Set([
   "/", "/404.html", "/favicon.png", "/style.css", "/filter.js", "/hero.webp",
   "/cat-and-mouse.webp", "/logo-dark.png", "/logo-light.png", "/og.png", "/profile.jpg",
@@ -53,7 +56,7 @@ function homepageLinks(result, pathname, language) {
       const href = element.getAttribute("href");
       if (!href?.startsWith("https://subproject.kr/")) return;
       const link = new URL(href);
-      if (routes.some(({ path }) => link.pathname === path || link.pathname.startsWith(path))) {
+      if (mountFor(link.pathname)) {
         element.setAttribute("href", link.pathname + link.search + link.hash);
       }
     },
@@ -97,7 +100,7 @@ export async function routePreview(request, fetchPreview = fetch) {
     return reply(null, 302, { Location: "/" + url.search });
   }
 
-  const mount = routes.find(({ path }) => url.pathname === path.slice(0, -1) || url.pathname.startsWith(path));
+  const mount = mountFor(url.pathname);
   const match = mount ?? (rootFiles.has(url.pathname) ? { path: null, upstream: homepage } : null);
   if (!match || /%2f|%5c|%2e/i.test(url.pathname)) return reply("Preview not available", 404);
   if (mount && url.pathname === mount.path.slice(0, -1)) {
