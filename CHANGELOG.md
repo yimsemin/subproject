@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- 홈페이지 프로젝트 목록에서 스캔 느낌 PDF, HWP·HWPX 변환, 화면 녹화 움짤 만들기를 바로 열 수 있습니다.
 - 홈페이지에 시스템·라이트·다크 화면 선택 추가. 같은 출처의 지원 도구와 선택을 공유합니다.
 - `/tools/` 공개 작업 화면 전용 공용 런처를 준비했습니다. Wakeup, Simple Light, VideoReady, TrackTXT 항목을 등록하고, 현재 도구를 제외한 관련 도구 바로가기를 제공합니다. 홈과 독립 제품에는 표시하지 않습니다.
 - 프로젝트 목록에 GitBook 미사용 이미지 정리, SpireLab, dupimgfolder 추가
