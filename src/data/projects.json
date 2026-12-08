@@ -98,6 +98,50 @@
     }
   },
   {
+    "id": "scanlook",
+    "name": "스캔 느낌 PDF",
+    "nameEn": "Scanlook",
+    "category": "work",
+    "status": "available",
+    "visibility": "private",
+    "listed": true,
+    "url": "https://subproject.kr/tools/scanlook/",
+    "summary": {
+      "ko": "PDF에 스캔한 듯한 질감과 기울기를 입힙니다. 파일은 브라우저에서 처리합니다.",
+      "en": "Gives PDFs a scanned look with texture and slight tilt. Files are processed in the browser."
+    }
+  },
+  {
+    "id": "hwp-hwpx",
+    "name": "HWP·HWPX 변환",
+    "nameEn": "HWP / HWPX Converter",
+    "category": "work",
+    "status": "available",
+    "visibility": "private",
+    "listed": true,
+    "url": "https://subproject.kr/tools/hwp-hwpx/",
+    "linkLangQuery": true,
+    "summary": {
+      "ko": "한글 문서를 HWP와 HWPX 사이에서 변환합니다. 파일을 서버에 올리지 않습니다.",
+      "en": "Converts Korean documents between HWP and HWPX without uploading files."
+    }
+  },
+  {
+    "id": "screen-clip",
+    "name": "화면 녹화 움짤 만들기",
+    "nameEn": "Screen Clip",
+    "category": "utility",
+    "status": "available",
+    "visibility": "private",
+    "listed": true,
+    "url": "https://subproject.kr/tools/screen-clip/",
+    "linkLangQuery": true,
+    "summary": {
+      "ko": "PC 화면을 녹화하거나 영상 파일을 열어 원하는 부분을 GIF나 동영상으로 저장합니다.",
+      "en": "Record your desktop or open a video, then save the part you want as a GIF or video."
+    }
+  },
+  {
     "id": "blockplan",
     "name": "BlockPlan",
     "category": "custom",
