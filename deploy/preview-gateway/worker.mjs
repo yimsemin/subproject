@@ -22,6 +22,7 @@ const rootFiles = new Set([
   "/_shared/launcher/embed-v2.js", "/_shared/launcher/tools-v1.json",
   "/_shared/launcher/v1.css", "/_shared/launcher/v1.js",
   "/_shared/launcher/v2.css", "/_shared/launcher/v2.js",
+  "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
 ]);
 const oldEnglish = new Set(["/en", "/en/", "/en/index", "/en/index.html"]);
 const trackApi = "/tools/tracktxt/api/resolve";

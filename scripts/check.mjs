@@ -6,11 +6,10 @@ const { site, projects } = await loadContent();
 const errors = [];
 const fail = (message) => errors.push(message);
 
-const pages = { ko: "dist/index.html", en: "dist/en/index.html" };
 const listed = projects.filter((p) => p.listed);
 const allowed = new Set([site.origin, site.github, ...projects.flatMap((p) => [p.url, p.repo]).filter(Boolean)]);
 
-for (const [lang, page] of [...LANGS.map((lang) => [lang, pages[lang]]), [null, "dist/404.html"]]) {
+for (const [lang, page] of [...LANGS.map((lang) => [lang, lang === "ko" ? "dist/index.html" : `dist/${lang}/index.html`]), [null, "dist/404.html"]]) {
   const html = await readFile(page, "utf8");
   if (lang) {
     if (!html.includes(`<html lang="${lang}">`)) fail(`${page}: html lang`);

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs && node scripts/check.mjs && node --test scripts/serve.test.mjs && npm run build:workers && node --test scripts/worker.test.mjs scripts/launcher.test.mjs deploy/preview-gateway/worker.test.mjs deploy/preview-gateway/automation/dispatch.test.mjs deploy/preview-gateway/automation/publish-homepage.test.mjs",
+    "check": "node scripts/build.mjs && node scripts/check.mjs && node --test scripts/serve.test.mjs && npm run build:workers && node --test scripts/worker.test.mjs scripts/launcher.test.mjs scripts/preferences.test.mjs deploy/preview-gateway/worker.test.mjs deploy/preview-gateway/automation/dispatch.test.mjs deploy/preview-gateway/automation/publish-homepage.test.mjs",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs --watch",
     "build:workers": "node scripts/build.mjs --workers"
   }
