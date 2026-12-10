@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { html as englishHtml } from "../dist-worker/english.mjs";
+import { pages } from "../dist-worker/localized.mjs";
+const englishHtml = pages.en;
 
 const input = process.argv[2];
 assert.ok(input, "Usage: node scripts/check-workers-preview.mjs <site-url>");
@@ -18,6 +19,8 @@ const cases = [
   ["/sitemap.xml", 200, "sitemap.xml", "xml"],
   ["/robots.txt", 200, "robots.txt", "text/plain"],
   ["/style.css", 200, "style.css", "text/css"],
+  ["/_shared/preferences/v1.js", 200, "_shared/preferences/v1.js", "javascript"],
+  ["/_shared/preferences/portal.js", 200, "_shared/preferences/portal.js", "javascript"],
   ["/_shared/launcher/v2.css", 200, "_shared/launcher/v2.css", "text/css"],
   ["/_shared/launcher/v2.js", 200, "_shared/launcher/v2.js", "javascript"],
   ["/_shared/launcher/embed-v2.js", 200, "_shared/launcher/embed-v2.js", "javascript"],
@@ -26,7 +29,7 @@ const cases = [
   ["/_shared/launcher/tools-v1.json", 200, "_shared/launcher/tools-v1.json", "application/json"],
   ["/favicon.png", 200, "favicon.png", "image/png"],
   ["/__missing_preview_route__/another/", 404, "404.html", "text/html"],
-  ["/english.mjs", 404, "404.html", "text/html"],
+  ["/localized.mjs", 404, "404.html", "text/html"],
   ["/en/not-a-page/", 404, "404.html", "text/html"],
 ];
 

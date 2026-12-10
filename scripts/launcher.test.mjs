@@ -157,7 +157,7 @@ test("without popovers the control links directly to the tool index", () => {
   assert.equal(link.getAttribute("aria-label"), "All tools");
 });
 
-test("v2 mounts one accessible house link and only transfers an explicit English locale", async () => {
+test("v2 mounts one accessible favicon link and passes only the portal language", async () => {
   const { mountLauncher, homeTarget } = await import("../src/static/_shared/launcher/v2.js");
   let href = webHref("?lang=en&tool-input=sample#private");
   assert.deepEqual(homeTarget(href), { href: "/?lang=en", label: "subProject home" });
@@ -170,8 +170,18 @@ test("v2 mounts one accessible house link and only transfers an explicit English
   assert.equal(link.getAttribute("aria-label"), "subProject home");
   assert.equal(link.getAttribute("referrerpolicy"), "no-referrer");
   assert.equal(link.title, "subProject home");
-  assert.equal(link.children[0].name, "svg");
-  assert.equal(link.children[0].getAttribute("aria-hidden"), "true");
+  const [fallback, icon] = link.children;
+  assert.equal(icon.name, "img");
+  assert.equal(icon.getAttribute("src"), "/favicon.png");
+  assert.equal(icon.getAttribute("alt"), "");
+  assert.equal(fallback.textContent, "P");
+  assert.equal(fallback.getAttribute("aria-hidden"), "true");
+  icon.listeners.get("load")();
+  assert.equal(icon.hidden, false);
+  assert.equal(fallback.hidden, true);
+  icon.listeners.get("error")();
+  assert.equal(icon.hidden, true);
+  assert.equal(fallback.hidden, false);
   href = webHref("?lang=ko&tool-input=sample");
   link.listeners.get("click")();
   assert.equal(link.getAttribute("href"), "/");
@@ -179,8 +189,34 @@ test("v2 mounts one accessible house link and only transfers an explicit English
   assert.equal(homeTarget(webHref("?lang=en&lang=ko")).href, "/");
 
   const css = await readFile("dist-worker/assets/_shared/launcher/v2.css", "utf8");
-  assert.match(css, /fill: #0ccccc/);
+  assert.match(css, /inline-size: 44px/);
+  assert.match(css, /object-fit: contain/);
   assert.doesNotMatch(css, /__panel|__logo|__home/);
+});
+
+test("v2 preserves stored English across a Korean-only tool without relabeling its button", async () => {
+  const { mountLauncher } = await import("../src/static/_shared/launcher/v2.js");
+  const host = fixture();
+  host.ownerDocument.documentElement = { lang: "ko" };
+  const writes = [];
+  host.ownerDocument.defaultView = {
+    localStorage: { getItem: () => "en", setItem: (...entry) => writes.push(entry) },
+  };
+  mountLauncher(host, () => webHref("?tool-path=private#private"));
+  const [link] = host.children;
+  assert.equal(link.getAttribute("href"), "/?lang=en");
+  assert.equal(link.getAttribute("aria-label"), "subProject 홈으로");
+  assert.deepEqual(writes, []);
+});
+
+test("v2 preserves home navigation if the preferences module is missing", async () => {
+  const source = await readFile("src/static/_shared/launcher/v2.js");
+  // A data URL cannot resolve the relative import, just like a gateway missing the module.
+  const { mountLauncher } = await import("data:text/javascript;base64," + source.toString("base64"));
+  const host = fixture();
+  mountLauncher(host, () => webHref("?lang=en&tool-private=1"));
+  assert.equal(host.children[0].getAttribute("href"), "/?lang=en");
+  assert.equal(host.children[0].children[1].getAttribute("src"), "/favicon.png");
 });
 
 const { embedHomeButton } = await import("../src/static/_shared/launcher/embed-v2.js");

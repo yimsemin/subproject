@@ -8,7 +8,8 @@ const reject = () => assert.fail("Unexpected upstream call");
 const request = (path, init) => new Request(root + path, init);
 
 test("home and shared assets use only the homepage develop preview", async () => {
-  for (const path of ["/", "/?lang=en", "/style.css", "/_shared/launcher/v2.js"]) {
+  for (const path of ["/", "/?lang=en", "/style.css", "/_shared/launcher/v2.js",
+    "/_shared/preferences/v1.js", "/_shared/preferences/portal.js"]) {
     const page = await routePreview(request(path), (url) => {
       assert.equal(url.href, "https://develop-grim-subproject.subproject.workers.dev" + path);
       return new Response("homepage preview");
