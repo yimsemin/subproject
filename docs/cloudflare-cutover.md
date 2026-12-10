@@ -5,7 +5,7 @@
 | 공개 경로 | 소스 저장소 | 운영 Worker |
 | --- | --- | --- |
 | `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject` |
-| `/tools/wakeup/`, `/tools/simple-light/`, `/tools/videoready/`, `/tools/qr/` | `subproject-tools` | `subproject-tools` |
+| 등록된 `/tools/<slug>/` (TrackTXT 제외) | [subproject-tools 도구 목록](https://github.com/yimsemin/subproject-tools/blob/main/README.md) | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
 | `/blockplan/` | `blockplan` | `blockplan` |
 | `/estipdf/` | `estiPDF` | `estipdf` |
@@ -13,7 +13,7 @@
 | `/pptx/` | `_finalpptx` | `finalpptx` |
 | `/moru/` | 비공개 전용 저장소 | `moru` |
 
-`/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
+도구 모음에서 함께 배포하는 경로는 [`tools/<slug>/tool.json` 등록 규칙](https://github.com/yimsemin/subproject-tools/blob/main/scripts/tool-registry.mjs)을 따릅니다. `/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
 
 도구 디자인은 각 저장소가 관리합니다. [공용 홈 버튼](shared-launcher.md)의 호환되는 변경은 루트 Worker만 배포합니다. 기존 서브도메인 종료 일정·예외는 [별도 이전 계획](../deploy/legacy-redirects/README.md)을 따릅니다.
 
@@ -22,7 +22,7 @@
 | 바뀐 것 | 담당 저장소에서 검증 | 운영 주소에서 한 번 확인 |
 | --- | --- | --- |
 | 홈·언어 이동·공용 홈 버튼 | `subproject`: `npm run check`와 루트 Worker 미리보기 검사. 공용 파일의 응답과 버튼 자체의 동작은 여기서 책임집니다. | 홈의 영향받은 링크를 확인합니다. 공용 버튼 수정이라면 연결된 도구에서 버튼 노출과 홈 이동, 좁은 화면 겹침을 확인합니다. 도구 핵심 기능은 다시 검사하지 않습니다. |
-| Wakeup·Simple Light·VideoReady·QR | `subproject-tools`: 도구 테스트와 통합 빌드, 앱이 소유한 경로·정적 자산·홈 버튼 연결, 필요한 경우 배포 자산 호환성. | 바뀐 도구의 핵심 흐름과 같은 Worker에 묶인 나머지 도구의 진입만 확인합니다. `/tools/*` 경로 설정을 건드렸다면 TrackTXT가 여전히 별도 Worker로 연결되는지도 확인합니다. |
+| 도구 모음에 등록된 `/tools/<slug>/` | `subproject-tools`: 도구 테스트와 통합 빌드, 앱이 소유한 경로·정적 자산·홈 버튼 연결, 필요한 경우 배포 자산 호환성. | 바뀐 도구의 핵심 흐름과 같은 Worker에 묶인 나머지 도구의 진입만 확인합니다. `/tools/*` 경로 설정을 건드렸다면 TrackTXT가 여전히 별도 Worker로 연결되는지도 확인합니다. |
 | 독립 Worker·주소·Route·리디렉션 | 각 도구 저장소는 자체 기능과 배포본을, `subproject` 운영 지도는 공개 주소·Worker 우선순위·구 주소 전환을 관리합니다. | 새 주소와 경계에 있는 이웃 주소를 확인하고, 기존 주소를 바꿨다면 리디렉션이나 기존 API 동작을 확인합니다. |
 
 일반 변경은 로컬에서 검증합니다. 정식 배포 전 기술 CI는 게시 워크플로에서 한 번 실행하며, 공용 배포 액션을 변경할 때는 해당 액션의 회귀만 검사합니다. 앱 안의 연결 방식 검사와 배포 뒤 실제 도메인 연결 검사는 서로 다른 실패를 잡습니다. 양쪽에서 운영 화면을 전수 재검사하지 말고, 변경을 배포한 쪽에서 영향받은 경로를 한 번 확인해 결과를 기록합니다. 미리보기에서는 빌드 파일과 응답을 그대로 비교합니다. 운영의 `robots.txt`는 Cloudflare가 관리 규칙을 덧붙일 수 있으므로, 운영에서는 필요한 접근 정책이 유지되는지 별도로 확인합니다.
