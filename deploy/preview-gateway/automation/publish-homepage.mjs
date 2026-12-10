@@ -27,6 +27,18 @@ export function uploadedVersion(records) {
   return uploads[0].version_id;
 }
 
+export function homepageProbeInputs(readAsset, english) {
+  const paths = [
+    "/style.css", "/filter.js", "/favicon.png",
+    "/_shared/launcher/v2.css", "/_shared/launcher/v2.js", "/_shared/launcher/embed-v2.js",
+    "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
+  ];
+  return new Map([
+    ["/", readAsset("index.html")], ["/?lang=en", english],
+    ...paths.map((path) => [path, readAsset(path.slice(1))]),
+  ]);
+}
+
 export async function publishProduction({ current, upload, probe, latest, promote, log = console.log }) {
   const previous = await current();
   const version = await upload();
@@ -89,9 +101,7 @@ async function main(dir, wrangler) {
   const { pages } = await import(pathToFileURL(join(dir, "dist-worker", "localized.mjs")).href);
   const html = pages.en;
   const hash = (value) => createHash("sha256").update(value).digest("hex");
-  const paths = new Map([["/", readFileSync(join(dir, "assets", "index.html"))], ["/?lang=en", html],
-    ["/style.css", readFileSync(join(dir, "assets", "style.css"))],
-    ["/_shared/launcher/v2.js", readFileSync(join(dir, "assets", "_shared", "launcher", "v2.js"))]]);
+  const paths = homepageProbeInputs((file) => readFileSync(join(dir, "assets", file)), html);
   const check = async (url, valid) => {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
@@ -103,14 +113,17 @@ async function main(dir, wrangler) {
     }
     throw new Error("Deployment check failed: " + url);
   };
-  const probe = (origin) => Promise.all([...paths].map(([path, bytes]) =>
-    check(origin + path, async (r) => hash(Buffer.from(await r.arrayBuffer())) === hash(bytes))));
+  const probe = (origin, { assetsOnly = false } = {}) => Promise.all([...paths]
+    .filter(([path]) => !assetsOnly || (path !== "/" && path !== "/?lang=en"))
+    .map(([path, bytes]) => check(origin + path, async (r) => hash(Buffer.from(await r.arrayBuffer())) === hash(bytes))));
 
   if (channel === "preview") {
     const previous = await current();
     run(["preview", "--worker-name", "subproject", "--name", "develop", "--ignore-base-config",
       "--tag", env.GITHUB_SHA]);
     await probe(namedPreview);
+    // The public gateway rewrites homepage HTML, but the shared asset bytes must be identical.
+    await probe(publicPreview, { assetsOnly: true });
     await check(publicPreview + "/", async (r) => (r.headers.get("x-robots-tag") ?? "").includes("noindex")
       && (await r.text()).includes("개발 미리보기"));
     if (await current() !== previous) throw new Error("Production changed during preview; inspect deployments");
