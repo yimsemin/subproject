@@ -118,6 +118,7 @@ test("published Korean and English homes offer one accessible appearance picker"
     const header = html.match(/<header class="site-header">([\s\S]*?)<\/header>/)?.[1] ?? "";
     assert.match(header, new RegExp('aria-label="' + label + '" data-theme-preference hidden'));
     assert.match(header, new RegExp('>' + language + "</a>"));
+    if (language === "한국어") assert.match(header, /href="\/\?lang=ko"/);
     assert.deepEqual([...header.matchAll(/<option value="([^"]+)"/g)].map((match) => match[1]), ["system", "light", "dark"]);
     assert.match(header, /srcset="\/logo-dark\.png"/);
     assert.match(header, /src="\/logo-light\.png"/);

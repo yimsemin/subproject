@@ -14,9 +14,10 @@ const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => {
 });
 
 const workers = process.argv.includes("--workers");
-const base = (lang) => (lang === "ko" ? "/" : workers ? "/?lang=en" : `/${lang}/`);
+const base = (lang) => (lang === "ko" ? "/" : workers ? `/?lang=${lang}` : `/${lang}/`);
 const canonical = (lang) => `${site.origin}${base(lang)}`;
-const otherLang = (lang) => LANGS.find((l) => l !== lang);
+const autonym = (lang) => new Intl.DisplayNames([lang], { type: "language" }).of(lang);
+const projectLinkLanguages = (project) => project.linkLanguages ?? (project.linkLangQuery ? ["en"] : []);
 
 const sharedHead = `  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,7 +40,7 @@ function projectRow(project, lang, t) {
   const links = [];
   if (project.url) {
     let href = project.url;
-    if (lang === "en" && project.linkLangQuery) {
+    if (lang !== "ko" && projectLinkLanguages(project).includes(lang)) {
       const localized = new URL(href);
       localized.searchParams.set("lang", lang);
       href = localized.href;
@@ -59,7 +60,12 @@ ${links.length ? `          <ul class="p-links">${links.join("")}</ul>\n` : ""}
 
 function page(lang) {
   const t = messages[lang];
-  const other = otherLang(lang);
+  const languageLinks = LANGS.filter((choice) => choice !== lang).map((choice) => {
+    const label = LANGS.length === 2 ? t.langSwitchText : autonym(choice);
+    const accessibleLabel = LANGS.length === 2 ? t.langSwitchLabel : label;
+    const href = workers ? `/?lang=${choice}` : base(choice);
+    return `        <a class="lang" href="${href}" hreflang="${choice}" lang="${choice}" aria-label="${esc(accessibleLabel)}" data-site-language="${choice}">${esc(label)}</a>`;
+  }).join("\n");
   const filterLabel = (label, count) => esc(fill(t.filterCount, { label, count }));
   const filters = [
     `<li><button type="button" data-filter="all" aria-pressed="true">${esc(t.filterAll)}</button></li>`,
@@ -89,14 +95,15 @@ ${LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${canonical(l)
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${esc(t.siteName)}">
   <script src="/filter.js" defer></script>
+  <script type="module" src="/_shared/preferences/portal.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">${esc(t.skip)}</a>
   <div class="shell">
     <header class="site-header">
       <a class="brand" href="${base(lang)}"><picture><source data-theme-logo media="(prefers-color-scheme: dark)" srcset="/logo-dark.png"><img src="/logo-light.png" width="612" height="344" alt="${esc(t.siteName)}"></picture></a>
-      <div class="header-settings">
-        <a class="lang" href="${base(other)}" hreflang="${other}" lang="${other}" aria-label="${esc(t.langSwitchLabel)}">${esc(t.langSwitchText)}</a>
+      <div class="header-settings" data-language-mode="${workers ? "query" : "path"}">
+${languageLinks}
         <select class="theme" aria-label="${esc(t.theme.label)}" data-theme-preference hidden>
           <option value="system">${esc(t.theme.system)}</option>
           <option value="light">${esc(t.theme.light)}</option>
@@ -201,15 +208,16 @@ await rm(workers ? "dist-worker" : "dist", { recursive: true, force: true });
 await cp("src/static", output, { recursive: true });
 await buildLauncherData(output, projects);
 if (workers) {
-  // Only the default page is public as a static HTML file. The Worker owns access to English.
+  // Only the default page is static. The Worker handles the supported translations.
   await writeFile(`${output}/index.html`, page("ko"));
   const [rule, ...lines] = (await readFile("src/static/_headers", "utf8")).trim().split(/\r?\n/);
   if (rule !== "/*" || lines.some((line) => !/^\s+[\w-]+: .+/.test(line))) {
     throw new Error("Worker HTML headers require a single /* rule in src/static/_headers");
   }
   const headers = Object.fromEntries(lines.map((line) => line.trim().split(/: (.+)/, 2)));
-  await writeFile("dist-worker/english.mjs",
-    `export const html = ${JSON.stringify(page("en"))};\nexport const headers = ${JSON.stringify(headers)};\n`);
+  const localized = Object.fromEntries(LANGS.filter((lang) => lang !== "ko").map((lang) => [lang, page(lang)]));
+  await writeFile("dist-worker/localized.mjs",
+    `export const pages = ${JSON.stringify(localized)};\nexport const headers = ${JSON.stringify(headers)};\n`);
 } else {
   for (const lang of LANGS) {
     const dir = lang === "ko" ? output : `${output}/${lang}`;

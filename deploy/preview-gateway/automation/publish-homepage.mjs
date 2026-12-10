@@ -86,7 +86,8 @@ async function main(dir, wrangler) {
   const run = (args, output) => execFileSync(wrangler, [...args, "--config", "wrangler.preview.json",
     "--no-install-skills"], { cwd: dir, stdio: "inherit", env: { ...cloudflareEnv,
       ...(output ? { WRANGLER_OUTPUT_FILE_PATH: output } : {}) } });
-  const { html } = await import(pathToFileURL(join(dir, "dist-worker", "english.mjs")).href);
+  const { pages } = await import(pathToFileURL(join(dir, "dist-worker", "localized.mjs")).href);
+  const html = pages.en;
   const hash = (value) => createHash("sha256").update(value).digest("hex");
   const paths = new Map([["/", readFileSync(join(dir, "assets", "index.html"))], ["/?lang=en", html],
     ["/style.css", readFileSync(join(dir, "assets", "style.css"))],
