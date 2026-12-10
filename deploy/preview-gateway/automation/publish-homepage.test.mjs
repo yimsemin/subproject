@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activeVersion, publishProduction, uploadedVersion } from "./publish-homepage.mjs";
+import { activeVersion, homepageProbeInputs, publishProduction, uploadedVersion } from "./publish-homepage.mjs";
 
 const old = "11111111-1111-4111-8111-111111111111";
 const next = "22222222-2222-4222-8222-222222222222";
@@ -50,4 +50,20 @@ test("accepts only a scoped version upload and an unambiguous previous version",
   assert.throws(() => uploadedVersion(JSON.stringify({ ...r, worker_name: "develop" })));
   assert.equal(activeVersion({ deployments: [{ versions: [{version_id: old, percentage: 100}] }] }), old);
   assert.throws(() => activeVersion({ deployments: [{ versions: [{version_id: old, percentage: 60}] }] }));
+});
+
+test("homepage deployment probes use exact packaged pages, favicon, and shared scripts", () => {
+  const inputs = homepageProbeInputs((name) => Buffer.from(name), "English response");
+  const assets = [
+    "/style.css", "/filter.js", "/favicon.png",
+    "/_shared/launcher/v2.css", "/_shared/launcher/v2.js", "/_shared/launcher/embed-v2.js",
+    "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
+  ];
+  assert.deepEqual([...inputs.keys()], ["/", "/?lang=en", ...assets]);
+  assert.equal(inputs.get("/").toString(), "index.html");
+  assert.equal(inputs.get("/?lang=en"), "English response");
+  for (const asset of assets) assert.equal(inputs.get(asset).toString(), asset.slice(1));
+  assert.throws(() => homepageProbeInputs((name) => {
+    if (name === "_shared/preferences/v1.js") throw Error("missing preferences");
+  }, "English response"), /missing preferences/);
 });
