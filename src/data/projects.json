@@ -34,6 +34,7 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/tracktxt/",
+    "linkLanguages": ["en"],
     "summary": {
       "ko": "공개 Spotify 곡·앨범·플레이리스트 링크에서 제목과 아티스트를 복사 가능한 텍스트로 꺼내 줍니다. 자동화 도구를 위한 API도 제공합니다.",
       "en": "Turns a public Spotify track, album or playlist link into copyable title and artist text. Also offers an API for automation tools."
@@ -106,6 +107,7 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/scanlook/",
+    "linkLanguages": ["en"],
     "summary": {
       "ko": "PDF에 스캔한 듯한 질감과 기울기를 입힙니다. 파일은 브라우저에서 처리합니다.",
       "en": "Gives PDFs a scanned look with texture and slight tilt. Files are processed in the browser."

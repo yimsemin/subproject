@@ -219,6 +219,40 @@ test("v2 preserves home navigation if the preferences module is missing", async 
   assert.equal(host.children[0].children[1].getAttribute("src"), "/favicon.png");
 });
 
+test("legacy module load callbacks get a mounted anchor before delayed preferences", async () => {
+  const source = await readFile("src/static/_shared/launcher/v2.js", "utf8");
+  const token = Symbol.for("subproject launcher test: obsolete gateway");
+  let release;
+  globalThis[token] = new Promise((resolve) => { release = resolve; });
+  const delayed = "data:text/javascript;base64," + Buffer.from(
+    'await globalThis[Symbol.for("subproject launcher test: obsolete gateway")];'
+    + 'export const languagePreference = () => "en"; export const rememberLanguage = () => {};',
+  ).toString("base64");
+  const fixtureModule = "data:text/javascript;base64," + Buffer.from(
+    source.replace('import("../preferences/v1.js")', "import(" + JSON.stringify(delayed) + ")"),
+  ).toString("base64");
+  try {
+    const { mountLauncher } = await Promise.race([
+      import(fixtureModule),
+      new Promise((_, reject) => {
+        const timer = setTimeout(() => reject(new Error("Launcher waited on a shared asset")), 250);
+        timer.unref();
+      }),
+    ]);
+    const host = fixture();
+    mountLauncher(host, () => webHref(""));
+    assert.equal(host.hasAttribute("data-sp-launcher-mounted"), true);
+    assert.equal(host.children[0].getAttribute("href"), "/");
+    release();
+    await import(delayed);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(host.children[0].getAttribute("href"), "/?lang=en");
+  } finally {
+    release();
+    delete globalThis[token];
+  }
+});
+
 const { embedHomeButton } = await import("../src/static/_shared/launcher/embed-v2.js");
 
 function embedTest({ path = "/tools/demo/", origin = "https://subproject.kr", standalone = false } = {}) {

@@ -1,11 +1,19 @@
-// An older gateway without the new module should still render a working home link.
-const preferences = await import("../preferences/v1.js").catch(() => null);
+// Legacy loaders require the anchor during module evaluation, before their load callback.
+let preferences;
+const readyPreferences = import("../preferences/v1.js").then((module) => {
+  preferences = module;
+}, () => { /* An older gateway can serve the working fallback link. */ });
+
+function fallbackLanguage(url, storage) {
+  const values = url.searchParams.getAll("lang");
+  if (values.length === 1 && (values[0] === "ko" || values[0] === "en")) return values[0];
+  try { return storage?.getItem("subproject.lang") === "en" ? "en" : "ko"; }
+  catch { return "ko"; }
+}
 
 export function homeTarget(href, storage, uiLanguage) {
   const current = new URL(href);
-  const explicit = current.searchParams.getAll("lang");
-  const language = preferences?.languagePreference(current, storage)
-    ?? (explicit.length === 1 && explicit[0] === "en" ? "en" : "ko");
+  const language = preferences?.languagePreference(current, storage) ?? fallbackLanguage(current, storage);
   // Do not attach tool-specific query parameters or a fragment to the portal link.
   const target = new URL("/", current);
   if (language !== "ko") target.searchParams.set("lang", language);
@@ -20,8 +28,8 @@ export function mountLauncher(host, getHref) {
     || host.hasAttribute("data-sp-launcher-mounted")) return;
 
   const doc = host.ownerDocument;
-  const storage = preferences?.browserStorage(doc.defaultView);
-  preferences?.rememberLanguage(getHref(), storage);
+  let storage;
+  try { storage = doc.defaultView?.localStorage; } catch { /* URL only. */ }
   const control = doc.createElement("a");
   control.className = "sp-launcher__control";
   control.setAttribute("referrerpolicy", "no-referrer");
@@ -60,6 +68,14 @@ export function mountLauncher(host, getHref) {
   host.setAttribute("data-sp-launcher-mounted", "");
   host.classList.add("sp-launcher");
   host.append(control);
+
+  function enrich() {
+    if (!preferences) return;
+    preferences.rememberLanguage(getHref(), storage);
+    sync();
+  }
+  if (preferences) enrich();
+  else void readyPreferences.then(enrich);
 }
 
 if (typeof document !== "undefined") {
