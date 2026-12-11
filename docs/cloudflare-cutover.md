@@ -5,7 +5,7 @@
 | 공개 경로 | 소스 저장소 | 운영 Worker |
 | --- | --- | --- |
 | `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject` |
-| 등록된 `/tools/<slug>/` (TrackTXT 제외) | [subproject-tools 도구 목록](https://github.com/yimsemin/subproject-tools/blob/main/README.md) | `subproject-tools` |
+| 등록된 `/tools/<slug>/` (TrackTXT 제외) | `subproject-tools`의 `README.md` | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
 | `/blockplan/` | `blockplan` | `blockplan` |
 | `/estipdf/` | `estiPDF` | `estipdf` |
@@ -13,13 +13,13 @@
 | `/pptx/` | `_finalpptx` | `finalpptx` |
 | `/moru/` | 비공개 전용 저장소 | `moru` |
 
-도구 모음에서 함께 배포하는 경로는 [`tools/<slug>/tool.json` 등록 규칙](https://github.com/yimsemin/subproject-tools/blob/main/scripts/tool-registry.mjs)을 따릅니다. `/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
+도구 모음에서 함께 배포하는 경로는 `subproject-tools`의 `tools/<slug>/tool.json` 등록 규칙을 따릅니다. `/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
 
-도구 디자인은 각 저장소가 관리합니다. [공용 홈 버튼](shared-launcher.md)의 호환되는 변경은 루트 Worker만 배포합니다. 기존 서브도메인 종료 일정·예외는 [별도 이전 계획](../deploy/legacy-redirects/README.md)을 따릅니다.
+기존 서브도메인 종료 일정과 예외는 [기존 도메인 리디렉션 운영](../deploy/legacy-redirects/README.md)을 따릅니다.
 
 ## 검증 역할 분담
 
-홈페이지 변경은 작업 브랜치에서 로컬로 검사합니다. 수동 미리보기는 빌드·패키지와 실제 접속을 확인합니다. 정식 배포는 게시 직전에 실제 배포 커밋의 빌드와 핵심 테스트를 한 번 실행합니다. 릴리스 PR에서는 이 검사를 반복하지 않고, 공용 배포 액션 자체를 바꿀 때만 해당 회귀 검사를 실행합니다. 빌드 입력이 아닌 문서 변경으로 운영 버전을 갱신하지 않습니다.
+홈페이지 변경은 작업 브랜치에서 로컬로 검사합니다. 수동 미리보기는 빌드·패키지와 실제 접속을 확인합니다. 정식 배포는 게시 직전에 실제 배포 커밋의 빌드와 핵심 테스트를 한 번 실행합니다. 공용 배포 액션이나 `ci.yml`을 바꾸는 `main` 대상 PR에서는 배포 액션의 회귀 테스트를 실행합니다.
 
 | 바뀐 것 | 담당 저장소에서 검증 | 운영 주소에서 한 번 확인 |
 | --- | --- | --- |
@@ -27,7 +27,7 @@
 | 도구 모음에 등록된 `/tools/<slug>/` | `subproject-tools`: 도구 테스트와 통합 빌드, 앱이 소유한 경로·정적 자산·홈 버튼 연결, 필요한 경우 배포 자산 호환성. | 바뀐 도구의 핵심 흐름과 같은 Worker에 묶인 나머지 도구의 진입만 확인합니다. `/tools/*` 경로 설정을 건드렸다면 TrackTXT가 여전히 별도 Worker로 연결되는지도 확인합니다. |
 | 독립 Worker·주소·Route·리디렉션 | 각 도구 저장소는 자체 기능과 배포본을, `subproject` 운영 지도는 공개 주소·Worker 우선순위·구 주소 전환을 관리합니다. | 새 주소와 경계에 있는 이웃 주소를 확인하고, 기존 주소를 바꿨다면 리디렉션이나 기존 API 동작을 확인합니다. |
 
-일반 변경은 로컬에서 검증합니다. 정식 배포 전 기술 CI는 게시 워크플로에서 한 번 실행하며, 공용 배포 액션을 변경할 때는 해당 액션의 회귀만 검사합니다. 앱 안의 연결 방식 검사와 배포 뒤 실제 도메인 연결 검사는 서로 다른 실패를 잡습니다. 양쪽에서 운영 화면을 전수 재검사하지 말고, 변경을 배포한 쪽에서 영향받은 경로를 한 번 확인해 결과를 기록합니다. 미리보기에서는 빌드 파일과 응답을 그대로 비교합니다. 운영의 `robots.txt`는 Cloudflare가 관리 규칙을 덧붙일 수 있으므로, 운영에서는 필요한 접근 정책이 유지되는지 별도로 확인합니다.
+배포 담당자는 영향받은 운영 경로를 확인하고 결과를 기록합니다.
 
 ## 배포와 복구
 
@@ -41,7 +41,7 @@
 
 1. 작업 PR과 담당 저장소의 검사를 통과한 커밋을 확인합니다. 앱 버전 배포에서 DNS, Route 및 기존 Pages는 변경하지 않습니다.
 2. 운영에 올리기 직전 Cloudflare에서 대상 Worker와 현재 100% 버전을 확인합니다. 해당 버전을 복구 후보로 기록하고, 프리뷰에서 해당 공개 경로와 이웃 경로를 확인합니다.
-3. `subproject-tools`는 도구가 한 번에 배포·복구됩니다. VideoReady가 참조하는 파일 경로가 바뀌는 경우 [호환 자산 절차](https://github.com/yimsemin/subproject-tools/blob/main/docs/release-assets.md)를 따라 기존 탭과 새 탭을 두 방향으로 확인합니다.
+3. `subproject-tools`는 도구가 한 번에 배포·복구됩니다. VideoReady가 참조하는 파일 경로가 바뀌는 경우 `subproject-tools`의 `docs/release-assets.md`를 따라 기존 탭과 새 탭을 두 방향으로 확인합니다.
 4. 정확히 검증한 버전만 활성화합니다. 배포 후 현재 버전과 주요 공개 링크를 확인합니다. 실패하면 **같은 Worker의 검증된 복구 버전**으로만 되돌리고 동일한 링크를 다시 확인합니다. 일상적인 파일 변경 복구를 위해 도메인 연결을 해제하지 않습니다.
 
 운영 기록에는 커밋·Worker·활성 버전·검증 시각·복구 후보를 남깁니다. 비밀값은 넣지 않습니다.
@@ -68,7 +68,7 @@
 
 ## Develop 미리보기
 
-[공용 미리보기](https://develop.subproject.workers.dev/)는 홈페이지와 운영 지도에 있는 서비스의 develop 빌드를 정식판과 같은 경로에서 제공합니다. 검증한 빌드를 현재는 수동으로 갱신합니다. 공용 주소 연결·공개 기준·검증은 [미리보기 운영 기준](../deploy/preview-gateway/README.md)을 따릅니다.
+공용 주소에 연결된 경로와 공개·검증 기준은 [미리보기 운영 기준](../deploy/preview-gateway/README.md)을 따릅니다.
 
 ## 이전 기록
 
@@ -118,21 +118,21 @@
 
 ### _최종.pptx 경로 전환
 
-- 2026-12-03: 독립 저장소의 _최종.pptx를 [새 공개 주소](https://subproject.kr/pptx/)에 연결했다. Zone의 `subproject.kr/pptx/*` 경로만 `subproject-pptx`로 보낸다. 연결 당시 Worker 버전은 `96694740-155f-4544-952c-a689568754d0`이다. 소스는 [개발 PR #85](https://github.com/yimsemin/_finalpptx/pull/85)와 [운영 반영 PR #86](https://github.com/yimsemin/_finalpptx/pull/86)에서 확인한다.
+- 2026-12-03: 독립 저장소의 _최종.pptx를 [새 공개 주소](https://subproject.kr/pptx/)에 연결했다. Zone의 `subproject.kr/pptx/*` 경로만 `subproject-pptx`로 보낸다. 연결 당시 Worker 버전은 `96694740-155f-4544-952c-a689568754d0`이다. 소스는 `_finalpptx`의 개발 PR #85와 운영 반영 PR #86에서 확인한다.
 - 새 주소에서 앱과 WASM 파일의 응답을 확인하고, 로컬에서는 노트가 든 PPTX를 정리해 내려받은 뒤 다시 여는 작업을 확인했다. DV 동영상 변환은 이 전환의 검증 범위에 포함하지 않았다.
-- [기존 공개 주소](https://pptx.subproject.kr/)는 계속 응답한다. DNS는 변경하지 않았고, 구주소를 새 주소로 리디렉션하지 않았다.
+- 기존 공개 주소 `https://pptx.subproject.kr/`는 당시 계속 응답했다. DNS는 변경하지 않았고, 구주소를 새 주소로 리디렉션하지 않았다.
 - 문제가 생기면 Zone에서 **이번에 추가한 `subproject.kr/pptx/*`만** 제거한다. 루트 Custom Domain, `/tools/`, 기존 PPTX 호스트는 변경하지 않는다. 구주소에 직접 접속해 정상 동작하는지 재확인한다.
 
 ### VideoReady 도구 모음 전환
 
-- 2026-12-03 13:04 UTC 기준: 도구 모음 Worker는 버전 `e7e44b1d-6552-4668-93e8-287f9fe56782`를 100% 운영한다. [VideoReady 영어 화면](https://subproject.kr/tools/videoready/?lang=en)과 [카탈로그](https://subproject.kr/tools/)는 200이었다. VideoReady의 HTML, 기본 JavaScript와 AAC 대체 인코더 청크가 검증한 빌드와 일치하며 이 도구에 한정된 WASM 보안 정책도 확인했다.
+- 2026-12-03 13:04 UTC 기준: 도구 모음 Worker는 버전 `e7e44b1d-6552-4668-93e8-287f9fe56782`를 100% 운영한다. [VideoReady 영어 화면](https://subproject.kr/tools/videoready/?lang=en)과 당시 카탈로그 `/tools/`는 200이었다. VideoReady의 HTML, 기본 JavaScript와 AAC 대체 인코더 청크가 검증한 빌드와 일치하며 이 도구에 한정된 WASM 보안 정책도 확인했다.
 - 미리보기에서는 실제 동영상으로 웹·CLI 변환을 시험했다. 운영 전환 뒤에는 응답, 배포 파일과 보안 헤더를 확인했으며 전체 동영상 변환을 다시 수행하지는 않았다.
-- [기존 VideoReady 주소](https://videoready.subproject.kr/), Wakeup과 Simple Light, _최종.pptx의 새 주소와 구주소가 모두 계속 응답했다. [도구 모음 PR #7](https://github.com/yimsemin/subproject-tools/pull/7)과 [PR #8](https://github.com/yimsemin/subproject-tools/pull/8) 반영 후 원본 `main`이 조상으로 남았음을 확인했다. 원본의 71개 커밋을 보존했다.
+- 기존 VideoReady 주소 `https://videoready.subproject.kr/`, Wakeup과 Simple Light, _최종.pptx의 새 주소와 구주소가 모두 계속 응답했다. `subproject-tools`의 PR #7과 #8 반영 후 원본 `main`이 조상으로 남았음을 확인했다. 원본의 71개 커밋을 보존했다.
 - 도구 모음 배포에 문제가 생기면 그 Worker만 이전 버전 `59b43cf3-60ba-4fcb-ad68-93d77f657513`로 복구한다. 루트와 _최종.pptx 라우트 및 기존 도구 호스트는 변경하지 않는다. 복구 후 카탈로그·Wakeup·Simple Light와 VideoReady 구주소를 다시 확인한다.
 
 ### BlockPlan·EstiPDF 편집기 경로 전환
 
-- 소개 페이지나 iframe이 아니라 정적 자산을 각 경로에서 제공하는 실제 편집기다. 소스는 BlockPlan [개발 PR #35](https://github.com/yimsemin/blockplan/pull/35)·[운영 PR #36](https://github.com/yimsemin/blockplan/pull/36), EstiPDF [개발 PR #28](https://github.com/yimsemin/estiPDF/pull/28)·[운영 PR #29](https://github.com/yimsemin/estiPDF/pull/29)에 반영했다. 앞선 방식의 BlockPlan #34와 EstiPDF #27은 채택하지 않았다.
+- 소개 페이지나 iframe이 아니라 정적 자산을 각 경로에서 제공하는 실제 편집기다. 소스는 `blockplan`의 개발 PR #35와 운영 PR #36, `estiPDF`의 개발 PR #28과 운영 PR #29에 반영했다. 앞선 방식의 BlockPlan #34와 EstiPDF #27은 채택하지 않았다.
 - BlockPlan은 IndexedDB `blockplan` 버전 1의 `draft/current`로 임시 도면을, EstiPDF는 `estipdf.sheet`로 회사 시트 설정을 저장한다. 이 저장 키는 이름 충돌을 피하기 위한 것이며, 같은 출처의 앱 사이의 접근 권한을 분리하지 않는다. 이전 서브도메인에 있는 브라우저 저장 데이터는 새 경로로 자동 이전하지 않는다.
 - 프리뷰에서는 개인 데이터 없이 합성 자료로 BlockPlan 도면의 새로고침 후 복구, EstiPDF의 새로고침과 저장 설정 재열기를 확인했다. 기존 Pages와 DNS는 유지하고, 기존 서브도메인 리디렉션이나 포트폴리오 공개 설정 변경은 이 전환에 넣지 않는다.
 
@@ -143,7 +143,7 @@
 | [BlockPlan](https://subproject.kr/blockplan/) | `subproject.kr/blockplan/*` → `subproject-blockplan`, 버전 `697e61ac-e6fc-4087-bba6-e46a23ac06ce` | 편집기와 도면 설정에 쓰는 별도 HTML, WASM이 검증한 빌드와 일치했다. 슬래시 없는 주소와 .html 구주소는 중복 쿼리 값을 보존하는 307, 이웃 경로는 404였다. |
 | [EstiPDF](https://subproject.kr/estipdf/) | `subproject.kr/estipdf/*` → `subproject-estipdf`, 버전 `cf17719a-4e07-40cf-b94f-ca4d21060486` | `/estipdf/?tool=setup`과 안내 문서가 검증한 빌드와 일치했고, Markdown·OTF 응답 형식과 Google Sheets에 한정된 연결 정책, `no-referrer`·`noindex`를 확인했다. `_headers` 설정 파일은 공개되지 않았다. 슬래시 없는 주소는 중복 쿼리 값을 보존하는 307, 이웃 경로는 404였다. |
 
-- 기존 [BlockPlan 주소](https://blockplan.subproject.kr/)와 [EstiPDF 주소](https://estipdf.subproject.kr/), Wakeup은 계속 응답했다. EstiPDF의 기존 Pages 운영·프리뷰 배포와 링크를 유지했다.
+- 기존 BlockPlan 주소 `https://blockplan.subproject.kr/`와 EstiPDF 주소 `https://estipdf.subproject.kr/`, Wakeup은 계속 응답했다. EstiPDF의 기존 Pages 운영·프리뷰 배포와 링크를 유지했다.
 - 루트 `robots.txt`는 기존 사이트맵을 유지한다. `/estipdf/`만 수집 제한을 적용하고, ChatGPT-User·Claude-User·Perplexity-User·Meta-ExternalFetcher에만 정확한 `/estipdf/ai-guide.md` 예외를 제공한다. 이 규칙은 접근 권한을 강제하거나 기존 호스트의 정책을 바꾸지 않는다.
 - 편집기 연결을 되돌릴 때는 문제 있는 앱의 정확한 Zone Route 한 건만 제거하고 기존 서브도메인 응답을 확인한다. 다른 편집기 Route, 루트 Custom Domain, Pages와 DNS는 건드리지 않는다. 루트 Worker 자체를 이전 버전 `c86f3068-d163-47f4-99e7-08fa8f1494d6`으로 되돌려야 한다면, 먼저 EstiPDF의 수집 규칙을 유지할 방법을 확인한다. 동일 규칙을 유지할 수 없다면 EstiPDF Route를 먼저 제거한다.
 
@@ -175,7 +175,7 @@
 | TrackTXT | `/tools/tracktxt/` | `subproject.kr/tools/tracktxt/*` → `subproject-tracktxt` | `c9c5f568-b282-4e54-9d4f-57cbe17ba6f6` |
 | Uthabiti | `/uthabiti/` | `subproject.kr/uthabiti/*` → `subproject-uthabiti` | `5060fc33-2eb1-463c-bf8e-67d8d3798d8b` |
 
-### 기존 도메인 종료 준비
+### 기존 도메인 리디렉션 전환
 
 2026-12-05 KST에 기존 앱 서브도메인 8개를 전용 리디렉션 Worker로 전환했습니다. 각 호스트의 프록시된 A 레코드와 정확한 Worker 라우트만 연말까지 유지합니다. 주소별 동작과 검증은 [기존 도메인 리디렉션 운영](../deploy/legacy-redirects/README.md)을 따릅니다.
 
