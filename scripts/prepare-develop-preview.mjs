@@ -6,7 +6,9 @@ const destination = process.argv[2];
 if (!destination || !path.isAbsolute(destination)) throw new Error("Specify an absolute, empty package directory");
 if ((await readdir(destination)).length) throw new Error("Preview package directory must be empty");
 
-const check = spawnSync("npm", ["run", "check"], { stdio: "inherit", shell: process.platform === "win32" });
+const mode = process.argv[3] ?? "production";
+if (!["production", "preview"].includes(mode)) throw new Error("Invalid package mode");
+const check = spawnSync("npm", ["run", mode === "preview" ? "build:workers" : "check"], { stdio: "inherit", shell: process.platform === "win32" });
 if (check.status !== 0) process.exit(check.status || 1);
 
 const config = JSON.parse(await readFile("wrangler.jsonc", "utf8"));
