@@ -20,7 +20,7 @@ export function channelFor({ GITHUB_EVENT_NAME: event, GITHUB_REF: ref }) {
 }
 
 export function changesHomepage(paths) {
-  return paths.some((file) => /^src\//.test(file) || /^scripts\/(?!.*\.test\.)/.test(file) ||
+  return paths.some((file) => /^src\//.test(file) || /^scripts\/(?!prepare-develop-preview\.mjs$|.*\.test\.)/.test(file) ||
     ["package.json", "package-lock.json", ".node-version", "wrangler.jsonc"].includes(file));
 }
 
