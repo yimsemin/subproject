@@ -31,14 +31,16 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: node deploy/preview-gateway/automation/dispatch.mjs --select
-      - name: Test and package the exact source commit
+      - name: Validate and package the exact source commit
         if: steps.select.outputs.channel != ''
+        env:
+          PACKAGE_MODE: ${{ steps.select.outputs.channel }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           destination="$RUNNER_TEMP/worker-package"
           mkdir "$destination"
-          node scripts/prepare-develop-preview.mjs "$destination"
+          node scripts/prepare-develop-preview.mjs "$destination" "$PACKAGE_MODE"
           printf '%s\n' "$GITHUB_SHA" > "$destination/source-commit.txt"
           node deploy/preview-gateway/automation/dispatch.mjs "$destination"
       - name: Save the immutable build package

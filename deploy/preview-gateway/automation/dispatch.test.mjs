@@ -37,6 +37,7 @@ test("eligible branch and event pairs stay separate", () => {
 test("docs and gateway-only state do not redeploy the homepage", () => {
   assert.equal(changesHomepage(["README.md", "docs/cloudflare-cutover.md", "deploy/preview-gateway/worker.mjs", ".github/workflows/deploy-homepage.yml"]), false);
   assert.equal(changesHomepage(["README.md", "src/data/projects.json"]), true);
+  assert.equal(changesHomepage(["scripts/prepare-develop-preview.mjs"]), false);
   assert.equal(changesHomepage(["scripts/build.mjs"]), true);
   assert.equal(changesHomepage(["scripts/worker.test.mjs"]), false);
 });
