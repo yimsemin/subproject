@@ -11,17 +11,19 @@ jobs:
     if: github.repository == 'yimsemin/subproject' && github.ref == 'refs/heads/develop' && vars.PUBLIC_DEVELOP_PREVIEW_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    environment: public-develop-preview
+    environment:
+      name: public-develop-preview
+      deployment: false
     concurrency:
       group: subproject-shared-preview-gateway
       cancel-in-progress: false
       queue: max
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false

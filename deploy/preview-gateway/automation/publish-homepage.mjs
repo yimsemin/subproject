@@ -1,3 +1,4 @@
+import { promoteVerified } from "../../../.github/actions/static-worker-release/publish.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -27,29 +28,24 @@ export function uploadedVersion(records) {
   return uploads[0].version_id;
 }
 
-export async function publishProduction({ current, upload, probe, latest, promote, log = console.log }) {
-  const previous = await current();
-  const version = await upload();
-  log("Candidate " + version + "; previous " + previous);
-  await probe("https://" + version.slice(0, 8) + "-subproject.subproject.workers.dev");
-  if (!await latest()) return "superseded";
-  if (await current() !== previous) throw new Error("Another deployment changed production; not promoting");
-  await promote(version);
-  try {
-    if (await current() !== version) throw new Error("Candidate not active");
-    await probe(stable);
-    log("Verified active " + version);
-    return "published";
-  } catch (cause) {
-    if (await current() === version) {
-      await promote(previous);
-      if (await current() !== previous) throw new Error("Rollback could not be verified", { cause });
-      log("Restored " + previous);
-    } else {
-      log("Production changed independently; not rolling back another deployment");
-    }
-    throw cause;
-  }
+export function homepageProbeInputs(readAsset, english) {
+  const paths = [
+    "/style.css", "/filter.js", "/favicon.png",
+    "/_shared/launcher/v2.css", "/_shared/launcher/v2.js", "/_shared/launcher/embed-v2.js",
+    "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
+  ];
+  return new Map([
+    ["/", readAsset("index.html")], ["/?lang=en", english],
+    ...paths.map((path) => [path, readAsset(path.slice(1))]),
+  ]);
+}
+
+export function publishProduction({ current, upload, probe, latest, promote, log, liveCheck = () => probe(stable) }) {
+  return promoteVerified({
+    current, upload, latest, activate: promote, log,
+    candidateCheck: (version) => probe("https://" + version.slice(0, 8) + "-subproject.subproject.workers.dev"),
+    liveCheck,
+  });
 }
 
 async function main(dir, wrangler) {
@@ -86,11 +82,10 @@ async function main(dir, wrangler) {
   const run = (args, output) => execFileSync(wrangler, [...args, "--config", "wrangler.preview.json",
     "--no-install-skills"], { cwd: dir, stdio: "inherit", env: { ...cloudflareEnv,
       ...(output ? { WRANGLER_OUTPUT_FILE_PATH: output } : {}) } });
-  const { html } = await import(pathToFileURL(join(dir, "dist-worker", "english.mjs")).href);
+  const { pages } = await import(pathToFileURL(join(dir, "dist-worker", "localized.mjs")).href);
+  const html = pages.en;
   const hash = (value) => createHash("sha256").update(value).digest("hex");
-  const paths = new Map([["/", readFileSync(join(dir, "assets", "index.html"))], ["/?lang=en", html],
-    ["/style.css", readFileSync(join(dir, "assets", "style.css"))],
-    ["/_shared/launcher/v2.js", readFileSync(join(dir, "assets", "_shared", "launcher", "v2.js"))]]);
+  const paths = homepageProbeInputs((file) => readFileSync(join(dir, "assets", file)), html);
   const check = async (url, valid) => {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
@@ -102,14 +97,17 @@ async function main(dir, wrangler) {
     }
     throw new Error("Deployment check failed: " + url);
   };
-  const probe = (origin) => Promise.all([...paths].map(([path, bytes]) =>
-    check(origin + path, async (r) => hash(Buffer.from(await r.arrayBuffer())) === hash(bytes))));
+  const probe = (origin, { assetsOnly = false } = {}) => Promise.all([...paths]
+    .filter(([path]) => !assetsOnly || (path !== "/" && path !== "/?lang=en"))
+    .map(([path, bytes]) => check(origin + path, async (r) => hash(Buffer.from(await r.arrayBuffer())) === hash(bytes))));
 
   if (channel === "preview") {
     const previous = await current();
     run(["preview", "--worker-name", "subproject", "--name", "develop", "--ignore-base-config",
       "--tag", env.GITHUB_SHA]);
     await probe(namedPreview);
+    // The public gateway rewrites homepage HTML, but the shared asset bytes must be identical.
+    await probe(publicPreview, { assetsOnly: true });
     await check(publicPreview + "/", async (r) => (r.headers.get("x-robots-tag") ?? "").includes("noindex")
       && (await r.text()).includes("개발 미리보기"));
     if (await current() !== previous) throw new Error("Production changed during preview; inspect deployments");
@@ -121,6 +119,8 @@ async function main(dir, wrangler) {
     const output = join(workspace, "upload.jsonl");
     const result = await publishProduction({
       current, probe, latest,
+      liveCheck: () => check(stable + "/", async (r) =>
+        hash(Buffer.from(await r.arrayBuffer())) === hash(paths.get("/"))),
       upload: () => {
         run(["versions", "upload", "--name", "subproject", "--tag", env.GITHUB_SHA], output);
         return uploadedVersion(readFileSync(output, "utf8"));

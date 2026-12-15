@@ -1,4 +1,4 @@
-import { headers, html } from "../dist-worker/english.mjs";
+import { headers, pages } from "../dist-worker/localized.mjs";
 
 const mountRoots = new Set(["/pptx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]);
 const legacy = new Set(["/en", "/en/", "/en/index", "/en/index.html"]);
@@ -30,14 +30,15 @@ export default {
       });
     }
 
-    const languages = url.searchParams.getAll("lang");
-    if (url.pathname === "/" && languages.length === 1 && languages[0] === "en") {
-      return new Response(request.method === "HEAD" ? null : html, {
+    const languages = url.pathname === "/" ? url.searchParams.getAll("lang") : [];
+    const language = languages.length === 1 ? languages[0] : null;
+    if (language && Object.hasOwn(pages, language)) {
+      return new Response(request.method === "HEAD" ? null : pages[language], {
         headers: {
           ...headers,
           "Content-Type": "text/html; charset=utf-8",
-          "Content-Language": "en",
-          // Never alias a request-specific language response to the static Korean root.
+          "Content-Language": language,
+          // Never alias a request-specific language response to the static default page.
           "Cache-Control": "no-store",
         },
       });

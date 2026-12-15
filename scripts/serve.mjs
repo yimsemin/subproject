@@ -82,7 +82,7 @@ function rebuild() {
   });
 }
 if (live) {
-  for (const target of ["../src", "./build.mjs", "./content.mjs", "./launcher-data.mjs"]) {
+  for (const target of ["../src", "./build.mjs", "./content.mjs", "./icons.mjs", "./launcher-data.mjs"]) {
     watch(fileURLToPath(new URL(target, import.meta.url)), { recursive: true }, () => {
       clearTimeout(timer);
       timer = setTimeout(rebuild, 150);

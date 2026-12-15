@@ -61,7 +61,7 @@ test("portfolio links pass English only to opted-in bilingual tools", async () =
   }
   const ko = links(await readFile("dist-worker/assets/index.html", "utf8"));
   const en = links(await worker.fetch(request("/?lang=en"), env).text());
-  const bilingual = ["wakeup", "simple-light", "videoready", "qr", "hwp-hwpx", "screen-clip"].map((id) => `${origin}/tools/${id}/`);
+  const bilingual = ["wakeup", "simple-light", "videoready", "qr", "hwp-hwpx", "screen-clip", "scanlook", "tracktxt"].map((id) => `${origin}/tools/${id}/`);
   for (const link of bilingual) {
     assert.ok(ko.has(link), link);
     assert.ok(en.delete(`${link}?lang=en`), link);
@@ -71,8 +71,6 @@ test("portfolio links pass English only to opted-in bilingual tools", async () =
   assert.ok(ko.delete(uthabiti), "Uthabiti uses its canonical URL in Korean");
   assert.ok(en.delete(`${uthabiti}?lang=en`), "Uthabiti carries English from the English catalog");
   assert.ok(ko.has(`${origin}/pptx/`), "PPTX is not opted in");
-  assert.ok(ko.has(`${origin}/tools/tracktxt/`), "TrackTXT is not opted in");
-  assert.ok(ko.has(`${origin}/tools/scanlook/`), "Scanlook is listed without English opt-in");
   assert.deepEqual(en, ko, "all other project links must remain unchanged");
 });
 
@@ -118,6 +116,7 @@ test("published Korean and English homes offer one accessible appearance picker"
     const header = html.match(/<header class="site-header">([\s\S]*?)<\/header>/)?.[1] ?? "";
     assert.match(header, new RegExp('aria-label="' + label + '" data-theme-preference hidden'));
     assert.match(header, new RegExp('>' + language + "</a>"));
+    if (language === "한국어") assert.match(header, /href="\/\?lang=ko"/);
     assert.deepEqual([...header.matchAll(/<option value="([^"]+)"/g)].map((match) => match[1]), ["system", "light", "dark"]);
     assert.match(header, /srcset="\/logo-dark\.png"/);
     assert.match(header, /src="\/logo-light\.png"/);

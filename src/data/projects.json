@@ -8,8 +8,8 @@
     "listed": true,
     "url": "https://subproject.kr/pptx/",
     "summary": {
-      "ko": "발표·제출 직전의 PPTX를 브라우저에서 정리합니다. 폰트 참조 확인, 이미지·동영상 최적화, 메타데이터 정리를 하고 파일은 내 컴퓨터 밖으로 나가지 않습니다.",
-      "en": "Tidies a PPTX in the browser right before you present or submit it: font references, image and video optimization, metadata cleanup. Files never leave your computer."
+      "ko": "발표·제출 직전 PPTX의 폰트 참조, 이미지·동영상 용량, 메타데이터 정리",
+      "en": "Cleans up fonts, image and video size, and metadata in a PPTX before you present or submit it"
     }
   },
   {
@@ -22,8 +22,8 @@
     "url": "https://subproject.kr/uthabiti/",
     "linkLangQuery": true,
     "summary": {
-      "ko": "원신 성유물을 “다음 레진을 어디에 쓸지” 기준으로 판단해 주는 비공식 팬 도구. 개선에 드는 레진을 확률 시뮬레이션으로 계산합니다.",
-      "en": "An unofficial fan tool that judges Genshin Impact artifacts by where to spend your next resin, using probability simulation to estimate the cost of each upgrade."
+      "ko": "원신 성유물을 “다음 레진을 어디에 쓸지” 기준으로 판단해 주는 비공식 팬 도구",
+      "en": "An unofficial fan tool that judges Genshin Impact artifacts by where to spend your next resin"
     }
   },
   {
@@ -34,9 +34,10 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/tracktxt/",
+    "linkLanguages": ["en"],
     "summary": {
-      "ko": "공개 Spotify 곡·앨범·플레이리스트 링크에서 제목과 아티스트를 복사 가능한 텍스트로 꺼내 줍니다. 자동화 도구를 위한 API도 제공합니다.",
-      "en": "Turns a public Spotify track, album or playlist link into copyable title and artist text. Also offers an API for automation tools."
+      "ko": "Spotify 링크에서 곡 제목과 아티스트를 텍스트로 추출",
+      "en": "Turns a Spotify link into copyable title and artist text"
     }
   },
   {
@@ -49,8 +50,8 @@
     "url": "https://subproject.kr/tools/videoready/",
     "linkLangQuery": true,
     "summary": {
-      "ko": "영상을 서버에 올리지 않고 브라우저에서 줄이거나, 어디서든 재생되는 MP4(H.264·AAC)로 바꿉니다. 같은 기능을 AI 에이전트도 쓸 수 있습니다.",
-      "en": "Shrinks a video or converts it to widely playable MP4 (H.264, AAC) in the browser without uploading it. AI agents can use the same features."
+      "ko": "영상을 브라우저에서 줄이거나 MP4로 변환",
+      "en": "Shrinks a video or converts it to MP4 in the browser"
     }
   },
   {
@@ -58,14 +59,13 @@
     "name": "Wakeup",
     "category": "utility",
     "status": "available",
-    "visibility": "public",
+    "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/wakeup/",
     "linkLangQuery": true,
-    "repo": "https://github.com/yimsemin/wakeup",
     "summary": {
-      "ko": "브라우저에서 화면이 꺼지거나 잠기지 않게 합니다. 타이머, 전체 화면 시계, 오프라인 실행을 지원합니다.",
-      "en": "Keeps a PC or Mac screen awake from the browser. Comes with a timer, a full-screen clock and offline support."
+      "ko": "타이머와 전체 화면 시계를 갖춘 화면 꺼짐·잠금 방지 도구",
+      "en": "Keeps the screen awake, with a timer and a full-screen clock"
     }
   },
   {
@@ -78,8 +78,8 @@
     "url": "https://subproject.kr/tools/simple-light/",
     "linkLangQuery": true,
     "summary": {
-      "ko": "모니터·노트북·태블릿 화면을 단색, 그라데이션, 링 조명으로 씁니다. 설정은 주소(URL)에만 저장되어 링크로 공유할 수 있습니다.",
-      "en": "Turns a monitor, laptop or tablet screen into a solid, gradient or ring light. Settings live only in the URL, so a link shares them."
+      "ko": "화면을 단색, 그라데이션, 링 조명으로 쓰는 도구",
+      "en": "Turns a screen into a solid, gradient or ring light"
     }
   },
   {
@@ -93,8 +93,8 @@
     "url": "https://subproject.kr/tools/qr/",
     "linkLangQuery": true,
     "summary": {
-      "ko": "주소나 문구를 붙여넣어 브라우저에서 QR 코드를 만들고, 고화질 PNG나 인쇄 크기가 지정된 SVG로 저장합니다.",
-      "en": "Turn a link or text into a QR code in your browser. Save a high-resolution PNG or an SVG with a specified print size."
+      "ko": "주소나 문구로 QR 코드를 만들어 PNG·SVG로 저장",
+      "en": "Turns a link or text into a QR code you can save as PNG or SVG"
     }
   },
   {
@@ -106,9 +106,10 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/scanlook/",
+    "linkLanguages": ["en"],
     "summary": {
-      "ko": "PDF에 스캔한 듯한 질감과 기울기를 입힙니다. 파일은 브라우저에서 처리합니다.",
-      "en": "Gives PDFs a scanned look with texture and slight tilt. Files are processed in the browser."
+      "ko": "PDF에 스캔한 듯한 질감을 입히는 도구",
+      "en": "Gives PDFs a scanned look"
     }
   },
   {
@@ -122,8 +123,8 @@
     "url": "https://subproject.kr/tools/hwp-hwpx/",
     "linkLangQuery": true,
     "summary": {
-      "ko": "한글 문서를 HWP와 HWPX 사이에서 변환합니다. 파일을 서버에 올리지 않습니다.",
-      "en": "Converts Korean documents between HWP and HWPX without uploading files."
+      "ko": "한글 문서의 HWP·HWPX 상호 변환",
+      "en": "Converts Korean documents between HWP and HWPX"
     }
   },
   {
@@ -137,8 +138,8 @@
     "url": "https://subproject.kr/tools/screen-clip/",
     "linkLangQuery": true,
     "summary": {
-      "ko": "PC 화면을 녹화하거나 영상 파일을 열어 원하는 부분을 GIF나 동영상으로 저장합니다.",
-      "en": "Record your desktop or open a video, then save the part you want as a GIF or video."
+      "ko": "화면 녹화 또는 영상 일부를 GIF·동영상으로 저장",
+      "en": "Records your screen or clips a video into a GIF or video"
     }
   },
   {
@@ -149,8 +150,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "에너지 보도블록을 어디에 몇 개 놓을지 브라우저에서 그리면 설치 수량을 자동으로 세어 주는 협의용 배치 도구입니다.",
-      "en": "Draw where energy paving blocks go in the browser and get the installation count automatically. Built for early planning discussions."
+      "ko": "에너지 보도블록 배치를 브라우저에서 그리면 설치 수량을 자동으로 세어 주는 도구",
+      "en": "Draw energy paving block layouts in the browser and get the installation count automatically"
     }
   },
   {
@@ -161,8 +162,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "로그인이나 서버 저장 없이 브라우저에서 견적서를 작성해 A4 PDF로 내려받습니다.",
-      "en": "Write a quotation in the browser and download it as an A4 PDF, with no login and nothing stored on a server."
+      "ko": "브라우저에서 견적서를 작성해 A4 PDF로 내려받는 도구",
+      "en": "Write a quotation in the browser and download it as an A4 PDF"
     }
   },
   {
@@ -173,8 +174,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "AI 에이전트가 한글(HWPX) 제안서를 작성·수정하고 원본 서식을 유지하도록 돕습니다. 편집 결과와 변경 사항은 사람이 검토합니다.",
-      "en": "Helps AI agents draft and edit Korean HWPX proposals while preserving formatting. People review the edited document and changes."
+      "ko": "AI 에이전트의 한글(HWPX) 제안서 작성·수정과 서식 유지를 돕는 도구",
+      "en": "Helps AI agents draft and edit Korean HWPX proposals while keeping the formatting"
     }
   },
   {
@@ -185,8 +186,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "AI 에이전트가 아임웹 디자인 모드에서 홈페이지를 수정할 때 드는 탐색과 토큰을 줄이는 비공식 도구입니다. 게시는 항상 사람이 직접 합니다.",
-      "en": "An unofficial toolkit that cuts the exploration and tokens an AI agent spends editing a site in Imweb's design mode. Publishing is always left to a human."
+      "ko": "AI 에이전트가 아임웹 디자인 모드에서 홈페이지를 수정할 때 드는 탐색과 토큰을 줄이는 비공식 도구",
+      "en": "An unofficial toolkit that cuts the exploration and tokens an AI agent spends editing a site in Imweb's design mode"
     }
   },
   {
@@ -197,8 +198,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "AI 에이전트가 특허로와 KIPRIS로 회사의 국내 특허 목록과 공식 문서를 정리하도록 돕는 스킬 모음입니다.",
-      "en": "A set of agent skills that keep a company's Korean patent ledger and official documents in order using Patent Go and KIPRIS."
+      "ko": "특허로와 KIPRIS로 국내 특허 목록과 공식 문서를 정리하도록 AI 에이전트를 돕는 스킬 모음",
+      "en": "Agent skills that organize Korean patent lists and official documents using Patent Go and KIPRIS"
     }
   },
   {
@@ -211,8 +212,8 @@
     "listed": true,
     "repo": "https://github.com/yimsemin/chatgpt-conversation-maintenance",
     "summary": {
-      "ko": "로그인한 ChatGPT 대화를 프로젝트별로 정리하고 제목 형식을 통일하는 개인용 도구. 모든 변경은 화면에서 직접 승인합니다.",
-      "en": "A personal tool that files your ChatGPT conversations into projects and normalizes their titles. Every change is approved by you in a local web UI."
+      "ko": "ChatGPT 대화를 프로젝트별로 정리하고 제목 형식을 통일하는 개인용 도구",
+      "en": "A personal tool that files ChatGPT conversations into projects and unifies their titles"
     }
   },
   {
@@ -223,8 +224,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "여러 컴퓨터와 새 프로젝트에서 에이전트 작업환경을 같은 기준으로 자동 세팅하는 스킬과 베이스라인 모음입니다.",
-      "en": "Skills and a baseline that set up the same agent working environment across computers and new projects."
+      "ko": "여러 컴퓨터와 새 프로젝트의 에이전트 작업환경을 같은 기준으로 세팅하는 스킬·베이스라인 모음",
+      "en": "Skills and a baseline that set up the same agent environment across computers and new projects"
     }
   },
   {
@@ -236,8 +237,8 @@
     "listed": true,
     "repo": "https://github.com/yimsemin/VizRack",
     "summary": {
-      "ko": "Windows에서 재생 중인 음악에 맞춰 움직이는 휴대용 비주얼라이저. 별도 드라이버 없이 바로 동작하고 창을 닫아도 음악은 멈추지 않습니다.",
-      "en": "A portable visualizer that moves with whatever music is playing on Windows. No audio driver needed, and the music keeps playing if you close it."
+      "ko": "Windows에서 재생 중인 음악에 맞춰 움직이는 휴대용 비주얼라이저",
+      "en": "A portable visualizer that moves with the music playing on Windows"
     }
   },
   {
@@ -250,8 +251,8 @@
     "listed": true,
     "url": "https://yimsemin.gitbook.io/ai-teammate",
     "summary": {
-      "ko": "AI에게 일을 맡기고, 엇나갈 때 바로잡고, 결과물을 검수하는 방법을 상황별 질문과 짧은 답으로 정리한 가이드북. 처음부터 순서대로 읽지 않아도 됩니다.",
-      "en": "A guidebook, organized as situational questions with short answers, on handing work to AI, correcting it when it goes off track and reviewing its output. No need to read it in order."
+      "ko": "AI에게 일을 맡기고, 바로잡고, 검수하는 방법을 상황별 질문과 짧은 답으로 정리한 가이드북",
+      "en": "A guidebook of situational questions and short answers on delegating to AI, correcting it and reviewing its output"
     }
   },
   {
@@ -262,8 +263,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "비슷한 이미지가 담긴 폴더를 찾아 나란히 비교하고, 어느 폴더를 남길지 결정하도록 돕는 Windows 도구입니다. 이미지는 내 컴퓨터에서 처리합니다.",
-      "en": "A Windows tool that finds folders containing similar images and compares them side by side so you can decide which to keep. Images are processed locally."
+      "ko": "비슷한 이미지가 담긴 폴더를 찾아 나란히 비교하고 남길 폴더를 정하도록 돕는 Windows 도구",
+      "en": "A Windows tool that finds folders with similar images and compares them side by side so you can pick which to keep"
     }
   },
   {
@@ -274,8 +275,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "슬레이 더 스파이어 2의 새 캐릭터를 설계할 때 카드 사용 조건과 한 턴 안에 반복되는 조합을 브라우저에서 점검합니다.",
-      "en": "Checks card play requirements and combos that can repeat in a single turn when designing a new Slay the Spire 2 character."
+      "ko": "슬레이 더 스파이어 2 새 캐릭터 설계 시 카드 사용 조건과 한 턴 안의 반복 조합을 점검하는 도구",
+      "en": "Checks card requirements and repeatable single-turn combos when designing a new Slay the Spire 2 character"
     }
   },
   {
@@ -288,8 +289,8 @@
     "listed": true,
     "repo": "https://github.com/yimsemin/gitbook-library-cleaner",
     "summary": {
-      "ko": "GitBook 라이브러리에서 미사용 이미지 후보를 찾아 개수와 용량을 보여 줍니다. 승인한 이미지는 변경 요청에서 삭제할 수 있습니다.",
-      "en": "Finds potentially unused images in a GitBook library and reports their count and size. Approved images can be removed in a change request."
+      "ko": "GitBook 라이브러리의 미사용 이미지 후보를 찾아 개수와 용량을 보여 주는 도구",
+      "en": "Finds likely unused images in a GitBook library and shows their count and size"
     }
   },
   {
@@ -300,8 +301,8 @@
     "visibility": "private",
     "listed": true,
     "summary": {
-      "ko": "Windows 카카오톡 대화를 방별로 백업하고 첨부파일과 미디어를 내려받아 백업을 검증하는 비공식 도구입니다.",
-      "en": "An unofficial Windows tool for backing up KakaoTalk conversations by chat, downloading attachments and media, and verifying the backup."
+      "ko": "Windows 카카오톡 대화를 방별로 백업하고 첨부파일·미디어까지 검증하는 비공식 도구",
+      "en": "An unofficial Windows tool that backs up KakaoTalk chats by room, with attachments and media, and verifies the backup"
     }
   },
   {
@@ -313,8 +314,8 @@
     "listed": true,
     "repo": "https://github.com/yimsemin/youtube-live-recorder",
     "summary": {
-      "ko": "공개 유튜브 라이브를 일반 시청자 방식으로 녹화해 끊김 없는 MKV 조각으로 저장하는 Windows 도구. 장애 감시, 보조 녹화, 로컬 대시보드를 갖췄습니다.",
-      "en": "A Windows tool that records a public YouTube live stream as an ordinary viewer into continuous MKV parts, with failure monitoring, fallback capture and a local dashboard."
+      "ko": "공개 유튜브 라이브를 끊김 없는 MKV 조각으로 녹화하는 Windows 도구",
+      "en": "A Windows tool that records a public YouTube live stream into continuous MKV parts"
     }
   },
   {
@@ -326,8 +327,8 @@
     "listed": true,
     "repo": "https://github.com/yimsemin/gitbook-hangul-ime-fix",
     "summary": {
-      "ko": "GitBook 편집기에서 한글을 입력할 때 스페이스·줄바꿈이 사라지고 글자가 깨지는 문제를 우회하는 유저스크립트입니다. 본문과 코멘트 입력창에서 동작합니다.",
-      "en": "A userscript that works around Korean IME bugs in the GitBook editor, where spaces and line breaks vanish and characters break apart. Works in the body and comment boxes."
+      "ko": "GitBook 편집기에서 한글 입력 시 공백·줄바꿈이 사라지고 글자가 깨지는 문제를 우회하는 유저스크립트",
+      "en": "A userscript that works around Korean input bugs in the GitBook editor, where spaces and line breaks vanish"
     }
   },
   {
@@ -339,8 +340,8 @@
     "listed": true,
     "repo": "https://github.com/yimsemin/python-lda-topic-modeling",
     "summary": {
-      "ko": "한국어 토픽모델링 파이썬 코드. Gensim과 kiwipiepy를 쓰며 설정 함수 한 곳만 고쳐 실행합니다.",
-      "en": "Python code for Korean topic modeling with Gensim and kiwipiepy. You only edit one settings function to run it."
+      "ko": "Gensim과 kiwipiepy로 한국어 토픽모델링을 하는 파이썬 코드",
+      "en": "Python code for Korean topic modeling with Gensim and kiwipiepy"
     }
   },
   {
@@ -353,8 +354,8 @@
     "url": "https://yimsemin.github.io/commerce-decision-demo/",
     "repo": "https://github.com/yimsemin/commerce-decision-demo",
     "summary": {
-      "ko": "파편화된 합성 커머스 데이터를 경영 의사결정의 근거로 바꾸는 Google Cloud 포트폴리오 샘플. 결과를 랜딩페이지로 남기고 보관했습니다.",
-      "en": "A Google Cloud portfolio sample that turns fragmented synthetic commerce data into grounds for business decisions. Archived with a landing page of the results."
+      "ko": "파편화된 합성 커머스 데이터를 경영 의사결정 근거로 바꾸는 Google Cloud 포트폴리오 샘플",
+      "en": "A Google Cloud portfolio sample that turns fragmented synthetic commerce data into grounds for business decisions"
     }
   },
   {
@@ -366,8 +367,8 @@
     "listed": true,
     "repo": "https://github.com/yimsemin/fluid-stabilizer",
     "summary": {
-      "ko": "사람이 모는 트럭의 개방형 액체 탱크가 넘치지 않도록 AI가 2축 스태빌라이저를 제어하는 Physical AI 시뮬레이션. 연구·학습 기록으로 공개합니다.",
-      "en": "A Physical AI simulation where an AI drives a two-axis stabilizer so an open liquid tank on a human-driven truck does not spill. Published as a research and learning record."
+      "ko": "트럭의 개방형 액체 탱크가 넘치지 않도록 AI가 2축 스태빌라이저를 제어하는 Physical AI 시뮬레이션",
+      "en": "A Physical AI simulation where an AI drives a two-axis stabilizer so an open liquid tank on a truck does not spill"
     }
   }
 ]

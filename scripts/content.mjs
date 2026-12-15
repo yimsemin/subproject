@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 
-export const LANGS = ["ko", "en"];
+import { SITE_LANGUAGES as LANGS } from "../src/static/_shared/preferences/v1.js";
+
+export { LANGS };
 export const CATEGORIES = ["work", "custom", "hobby", "utility"];
 export const STATUSES = ["available", "building", "archived"];
 export const VISIBILITIES = ["public", "private"];
@@ -35,15 +37,17 @@ export function validate({ site, projects, messages }) {
   if (!/^https:\/\/[^/]+$/.test(site.origin)) fail("site.origin은 끝 슬래시 없는 https 주소여야 합니다");
 
   const koMessages = new Map(messageEntries(messages.ko));
-  const enMessages = new Map(messageEntries(messages.en));
-  for (const key of enMessages.keys()) {
-    if (!koMessages.has(key)) fail(`i18n: en에만 있는 키 ${key}`);
-  }
-  for (const [key, koMessage] of koMessages) {
-    if (!enMessages.has(key)) {
-      fail(`i18n: ko에만 있는 키 ${key}`);
-    } else if (placeholders(koMessage).join(",") !== placeholders(enMessages.get(key)).join(",")) {
-      fail(`i18n: ${key}의 치환 변수가 ko와 en에서 다릅니다`);
+  for (const lang of LANGS.filter((lang) => lang !== "ko")) {
+    const translated = new Map(messageEntries(messages[lang]));
+    for (const key of translated.keys()) {
+      if (!koMessages.has(key)) fail(`i18n: ${lang}에만 있는 키 ${key}`);
+    }
+    for (const [key, koMessage] of koMessages) {
+      if (!translated.has(key)) {
+        fail(`i18n: ${lang}에 없는 키 ${key}`);
+      } else if (placeholders(koMessage).join(",") !== placeholders(translated.get(key)).join(",")) {
+        fail(`i18n: ${key}의 치환 변수가 ko와 ${lang}에서 다릅니다`);
+      }
     }
   }
 
@@ -61,6 +65,14 @@ export function validate({ site, projects, messages }) {
     for (const lang of LANGS) if (!project.summary?.[lang]) fail(`${where}: summary.${lang} 없음`);
     for (const field of ["url", "repo"]) {
       if (project[field] && !/^https:\/\//.test(project[field])) fail(`${where}: ${field}는 https 주소`);
+    }
+    if (project.linkLanguages !== undefined && (
+        !Array.isArray(project.linkLanguages) || project.linkLanguages.length === 0 ||
+        project.linkLangQuery !== undefined ||
+        new Set(project.linkLanguages).size !== project.linkLanguages.length ||
+        project.linkLanguages.some((lang) => lang === "ko" || !LANGS.includes(lang)) ||
+        URL.parse(project.url ?? "")?.origin !== site.origin)) {
+      fail(`${where}: linkLanguages는 같은 출처의 공개 주소가 지원하는 기본 언어 외 목록입니다`);
     }
     if (project.linkLangQuery !== undefined &&
         (project.linkLangQuery !== true || URL.parse(project.url ?? "")?.origin !== site.origin)) {

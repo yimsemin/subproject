@@ -17,7 +17,7 @@ await cp("dist-worker/assets", path.join(destination, "assets"), { recursive: tr
 await mkdir(path.join(destination, "src"));
 await mkdir(path.join(destination, "dist-worker"));
 await cp("src/worker.mjs", path.join(destination, "src/worker.mjs"));
-await cp("dist-worker/english.mjs", path.join(destination, "dist-worker/english.mjs"));
+await cp("dist-worker/localized.mjs", path.join(destination, "dist-worker/localized.mjs"));
 await writeFile(path.join(destination, "wrangler.preview.json"), JSON.stringify({
   name: "subproject",
   main: "src/worker.mjs",
