@@ -13,8 +13,7 @@ for /l %%p in (4173,1,4183) do (
 )
 set PORT=4173
 for /l %%p in (4183,-1,4173) do (netstat -ano | findstr /c:"127.0.0.1:%%p " | findstr LISTENING >nul || set PORT=%%p)
-node scripts\build.mjs || (echo 빌드에 실패했습니다. & pause & exit /b 1)
-echo 미리보기: http://127.0.0.1:%PORT%/   (끄려면 이 창을 닫거나 Ctrl+C)
+node scripts\build.mjs >nul || (echo 빌드에 실패했습니다. & pause & exit /b 1)
 start "" cmd /c "timeout /t 1 >nul & start "" http://127.0.0.1:%PORT%/"
 node scripts\serve.mjs --watch
 echo 미리보기가 꺼졌습니다.

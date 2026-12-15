@@ -24,8 +24,7 @@ for port in $(seq 4173 4183); do
   lsof -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1 || break
 done
 
-node scripts/build.mjs || { read -r -p "빌드에 실패했습니다. 엔터를 누르면 닫힙니다."; exit 1; }
-echo "미리보기: http://127.0.0.1:$port/   (끄려면 이 창을 닫거나 Ctrl+C)"
+node scripts/build.mjs >/dev/null || { read -r -p "빌드에 실패했습니다. 엔터를 누르면 닫힙니다."; exit 1; }
 (sleep 1; open "http://127.0.0.1:$port/") &
 trap 'echo; echo "미리보기가 꺼졌습니다."' EXIT
 PORT=$port node scripts/serve.mjs --watch
