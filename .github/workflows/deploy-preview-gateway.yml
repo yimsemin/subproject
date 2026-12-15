@@ -11,7 +11,9 @@ jobs:
     if: github.repository == 'yimsemin/subproject' && github.ref == 'refs/heads/develop' && vars.PUBLIC_DEVELOP_PREVIEW_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    environment: public-develop-preview
+    environment:
+      name: public-develop-preview
+      deployment: false
     concurrency:
       group: subproject-shared-preview-gateway
       cancel-in-progress: false

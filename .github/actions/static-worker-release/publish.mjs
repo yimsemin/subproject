@@ -17,10 +17,10 @@ export function versionId(record) {
   return record.version_id;
 }
 
-export async function promoteVerified({ current, upload, candidateCheck, liveCheck, latest, activate }) {
+export async function promoteVerified({ current, upload, candidateCheck, liveCheck, latest, activate, log = console.log }) {
   const prior = await current();
   const candidate = await upload();
-  console.log("Candidate " + candidate + "; recovery version " + prior);
+  log("Candidate " + candidate + "; recovery version " + prior);
   await candidateCheck(candidate);
   if (!await latest()) return "superseded";
   if (await current() !== prior) throw Error("Production changed externally; not promoting");
@@ -33,7 +33,7 @@ export async function promoteVerified({ current, upload, candidateCheck, liveChe
     if (await current() === candidate) {
       await activate(prior);
       if (await current() !== prior) throw new Error("Recovery was not confirmed", { cause });
-      console.error("Restored " + prior);
+      log("Restored " + prior);
     }
     throw cause;
   }
@@ -115,7 +115,8 @@ async function main(dir, cli) {
     console.log("Worker result: " + await promoteVerified({
       current, latest,
       candidateCheck: (id) => probe("https://" + id.slice(0, 8) + "-" + target.worker + ".subproject.workers.dev"),
-      liveCheck: () => probe(stable),
+      liveCheck: () => check(stable + target.mount, async (response) =>
+        response.ok && hash(Buffer.from(await response.arrayBuffer())) === hash(evidence.get(target.mount))),
       upload: () => {
         run(["versions", "upload", "--name", target.worker, "--tag", env.GITHUB_SHA], output);
         const found = readFileSync(output, "utf8").trim().split(/\r?\n/).map(JSON.parse).filter((r) => r.type === "version-upload");

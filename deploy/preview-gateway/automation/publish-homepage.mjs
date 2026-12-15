@@ -1,3 +1,4 @@
+import { promoteVerified } from "../../../.github/actions/static-worker-release/publish.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -39,29 +40,12 @@ export function homepageProbeInputs(readAsset, english) {
   ]);
 }
 
-export async function publishProduction({ current, upload, probe, latest, promote, log = console.log }) {
-  const previous = await current();
-  const version = await upload();
-  log("Candidate " + version + "; previous " + previous);
-  await probe("https://" + version.slice(0, 8) + "-subproject.subproject.workers.dev");
-  if (!await latest()) return "superseded";
-  if (await current() !== previous) throw new Error("Another deployment changed production; not promoting");
-  await promote(version);
-  try {
-    if (await current() !== version) throw new Error("Candidate not active");
-    await probe(stable);
-    log("Verified active " + version);
-    return "published";
-  } catch (cause) {
-    if (await current() === version) {
-      await promote(previous);
-      if (await current() !== previous) throw new Error("Rollback could not be verified", { cause });
-      log("Restored " + previous);
-    } else {
-      log("Production changed independently; not rolling back another deployment");
-    }
-    throw cause;
-  }
+export function publishProduction({ current, upload, probe, latest, promote, log, liveCheck = () => probe(stable) }) {
+  return promoteVerified({
+    current, upload, latest, activate: promote, log,
+    candidateCheck: (version) => probe("https://" + version.slice(0, 8) + "-subproject.subproject.workers.dev"),
+    liveCheck,
+  });
 }
 
 async function main(dir, wrangler) {
@@ -135,6 +119,8 @@ async function main(dir, wrangler) {
     const output = join(workspace, "upload.jsonl");
     const result = await publishProduction({
       current, probe, latest,
+      liveCheck: () => check(stable + "/", async (r) =>
+        hash(Buffer.from(await r.arrayBuffer())) === hash(paths.get("/"))),
       upload: () => {
         run(["versions", "upload", "--name", "subproject", "--tag", env.GITHUB_SHA], output);
         return uploadedVersion(readFileSync(output, "utf8"));
