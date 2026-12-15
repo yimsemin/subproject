@@ -8,7 +8,7 @@ subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 
 - [**Wakeup**](https://subproject.kr/tools/wakeup/)으로 브라우저에서 화면이 꺼지거나 잠기지 않게 할 수 있습니다.
 - **요즘 AI 팀원 관리방법**에서 AI에 일을 맡기고 결과를 검수하는 방법을 상황별로 찾아볼 수 있습니다.
 
-홈페이지에서 [Simple Light](https://subproject.kr/tools/simple-light/)와 [TrackTXT](https://subproject.kr/tools/tracktxt/)도 열 수 있습니다. 프로젝트 목록은 관심 있는 분류로 좁혀 볼 수 있습니다. 각 항목에 **열기** 링크가 있으면 도구나 자료를 바로 이용할 수 있고, **GitHub** 링크가 있으면 저장소를 볼 수 있습니다. 채용·협업 제안은 홈페이지 하단 **사람들**의 이메일로 보낼 수 있습니다.
+홈페이지에서 [Simple Light](https://subproject.kr/tools/simple-light/)와 [TrackTXT](https://subproject.kr/tools/tracktxt/)도 열 수 있습니다. 프로젝트 목록은 관심 있는 분류로 좁혀 볼 수 있습니다. 각 항목의 지구본 아이콘(**열기**)으로 도구나 자료를 바로 이용할 수 있고, GitHub 아이콘으로 저장소를 볼 수 있습니다. `/tools/` 아래 도구는 "subProject Tools" 표에 따로 모여 있습니다. 채용·협업 제안은 홈페이지 하단 **사람들**의 이메일로 보낼 수 있습니다.
 
 ## 개발·운영 시작
 
@@ -24,7 +24,7 @@ subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 
 
 로컬에서 홈페이지를 수정하거나 미리 보려면 [`.node-version`](.node-version)에 지정된 Node.js가 필요합니다.
 
-macOS에서는 `미리보기.command`, Windows에서는 `미리보기.cmd`를 더블클릭하면 브라우저에서 미리보기가 열립니다. 미리보기 실행 중에 `src/`, `scripts/build.mjs`, `scripts/content.mjs`를 수정하면 사이트를 다시 빌드하고 열린 탭을 새로고침합니다. 미리보기를 실행한 창을 닫으면 종료됩니다.
+macOS에서는 `미리보기.command`, Windows에서는 `미리보기.cmd`를 더블클릭하면 브라우저에서 미리보기가 열립니다. 미리보기 실행 중에 `src/`나 빌드 스크립트를 수정하면 사이트를 다시 빌드하고 열린 탭을 새로고침합니다. 미리보기를 실행한 창을 닫으면 종료됩니다.
 
 ```sh
 npm run dev     # 터미널에서 미리보기 시작 (http://127.0.0.1:4173)

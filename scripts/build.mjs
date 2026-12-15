@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { CATEGORIES, LANGS, loadContent } from "./content.mjs";
+import { icons } from "./icons.mjs";
 import { buildLauncherData } from "./launcher-data.mjs";
 
 const { site, projects, messages } = await loadContent();
@@ -41,6 +42,15 @@ const categoryCounts = CATEGORIES
   .map((category) => [category, listed.filter((p) => p.category === category).length])
   .filter(([, count]) => count > 0);
 
+const iconSprite = `  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+${Object.entries(icons).map(([name, icon]) => `    <symbol id="icon-${name}" viewBox="${icon.viewBox}">${icon.body}</symbol>`).join("\n")}
+  </svg>`;
+const svgIcon = (name, size, { className = "", label = "" } = {}) =>
+  `<svg class="icon icon-${icons[name].kind}${className ? ` ${className}` : ""}" width="${size}" height="${size}" viewBox="${icons[name].viewBox}" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} focusable="false"><use href="#icon-${name}"/></svg>`;
+const iconLink = (href, label, icon) =>
+  `<li><a class="icon-link" href="${esc(href)}" rel="noopener" aria-label="${esc(label)}" title="${esc(label)}">${svgIcon(icon, 22)}</a></li>`;
+const categoryIcons = { work: "briefcase-business", custom: "pencil-ruler", hobby: "gamepad-2", utility: "wrench" };
+
 function projectRow(project, lang, t) {
   const name = lang === "en" && project.nameEn ? project.nameEn : project.name;
   const links = [];
@@ -51,13 +61,13 @@ function projectRow(project, lang, t) {
       localized.searchParams.set("lang", lang);
       href = localized.href;
     }
-    links.push(`<li><a href="${esc(href)}" rel="noopener">${esc(t.open)} ↗</a></li>`);
+    links.push(iconLink(href, t.open, "web"));
   }
-  if (project.repo) links.push(`<li><a href="${esc(project.repo)}" rel="noopener">${esc(t.repo)} ↗</a></li>`);
+  if (project.repo) links.push(iconLink(project.repo, t.repo, "github"));
   return `        <li class="project" data-category="${project.category}" data-archived="${project.status === "archived"}">
           <div>
-            <h3 class="p-name">${esc(name)}</h3>
-            <p class="p-tags"><span class="category-tag">${esc(t.categories[project.category])}</span>${project.status === "archived" ? ` <span class="archive-tag">${esc(t.archivedTag)}</span>` : ""}</p>
+            <h3 class="p-name">${svgIcon(categoryIcons[project.category], 22, { className: "cat-icon", label: t.categories[project.category] })}<span>${esc(name)}</span></h3>
+${project.status === "archived" ? `            <p class="archive-tag">${esc(t.archivedTag)}</p>\n` : ""}
           </div>
           <p class="p-sum">${esc(project.summary[lang])}</p>
 ${links.length ? `          <ul class="p-links">${links.join("")}</ul>\n` : ""}
@@ -75,8 +85,8 @@ function page(lang) {
   const filterLabel = (label, count) => esc(fill(t.filterCount, { label, count }));
   const filters = [
     `<li><button type="button" data-filter="all" aria-pressed="true">${esc(t.filterAll)}</button></li>`,
-    ...categoryCounts.map(([category, count]) => `<li><button type="button" data-filter="${category}" aria-pressed="false">${filterLabel(t.categories[category], count)}</button></li>`),
-    ...(archived ? [`<li class="archive-filter"><span class="filter-separator" aria-hidden="true">|</span><button type="button" data-filter="archived" aria-pressed="false">${filterLabel(t.archived, archived)}</button></li>`] : []),
+    ...categoryCounts.map(([category, count]) => `<li><button type="button" data-filter="${category}" aria-pressed="false">${svgIcon(categoryIcons[category], 18)}<span>${filterLabel(t.categories[category], count)}</span></button></li>`),
+    ...(archived ? [`<li class="archive-filter"><span class="filter-separator" aria-hidden="true">|</span><button type="button" data-filter="archived" aria-pressed="false">${svgIcon("archive", 18)}<span>${filterLabel(t.archived, archived)}</span></button></li>`] : []),
   ].join("\n        ");
   const email = site.email
     ? `<a href="mailto:${esc(site.email)}">${esc(site.email)}</a>`
@@ -105,6 +115,7 @@ ${LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${canonical(l)
 </head>
 <body>
   <a class="skip" href="#main">${esc(t.skip)}</a>
+${iconSprite}
   <div class="shell">
     <header class="site-header">
       <a class="brand" href="${base(lang)}"><picture><source data-theme-logo media="(prefers-color-scheme: dark)" srcset="/logo-dark.png"><img src="/logo-light.png" width="612" height="344" alt="${esc(t.siteName)}"></picture></a>
@@ -133,13 +144,13 @@ ${languageLinks}
         ${filters}
         </ul>
         <div class="group" data-project-group>
-          <h2 class="section-title">${esc(t.projectsTitle)}</h2>
+          <h2 class="section-title">${svgIcon("layout-grid", 20)}<span>${esc(t.projectsTitle)}</span></h2>
           <ul class="list">
 ${otherProjects.map((p) => projectRow(p, lang, t)).join("\n")}
           </ul>
         </div>
         <div class="group" data-project-group>
-          <h2 class="section-title">${esc(t.toolsTitle)}</h2>
+          <h2 class="section-title">${svgIcon("layout-grid", 20)}<span>${esc(t.toolsTitle)}</span></h2>
           <ul class="list">
 ${toolProjects.map((p) => projectRow(p, lang, t)).join("\n")}
           </ul>
