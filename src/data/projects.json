@@ -59,11 +59,10 @@
     "name": "Wakeup",
     "category": "utility",
     "status": "available",
-    "visibility": "public",
+    "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/wakeup/",
     "linkLangQuery": true,
-    "repo": "https://github.com/yimsemin/wakeup",
     "summary": {
       "ko": "브라우저에서 화면이 꺼지거나 잠기지 않게 합니다. 타이머, 전체 화면 시계, 오프라인 실행을 지원합니다.",
       "en": "Keeps a PC or Mac screen awake from the browser. Comes with a timer, a full-screen clock and offline support."
