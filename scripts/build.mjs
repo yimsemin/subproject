@@ -27,9 +27,15 @@ const sharedHead = `  <meta charset="utf-8">
   <link rel="apple-touch-icon" href="/favicon.png">
   <link rel="stylesheet" href="/style.css">`;
 
-const listed = projects
-  .filter((p) => p.listed)
-  .sort((a, b) => Number(a.status === "archived") - Number(b.status === "archived"));
+const isTool = (project) => {
+  if (!project.url) return false;
+  const url = new URL(project.url);
+  return url.origin === site.origin && url.pathname.startsWith("/tools/");
+};
+const archivedLast = (a, b) => Number(a.status === "archived") - Number(b.status === "archived");
+const listed = projects.filter((p) => p.listed);
+const toolProjects = listed.filter(isTool).sort(archivedLast);
+const otherProjects = listed.filter((p) => !isTool(p)).sort(archivedLast);
 const archived = listed.filter((p) => p.status === "archived").length;
 const categoryCounts = CATEGORIES
   .map((category) => [category, listed.filter((p) => p.category === category).length])
@@ -50,7 +56,7 @@ function projectRow(project, lang, t) {
   if (project.repo) links.push(`<li><a href="${esc(project.repo)}" rel="noopener">${esc(t.repo)} ↗</a></li>`);
   return `        <li class="project" data-category="${project.category}" data-archived="${project.status === "archived"}">
           <div>
-            <h2 class="p-name">${esc(name)}</h2>
+            <h3 class="p-name">${esc(name)}</h3>
             <p class="p-tags"><span class="category-tag">${esc(t.categories[project.category])}</span>${project.status === "archived" ? ` <span class="archive-tag">${esc(t.archivedTag)}</span>` : ""}</p>
           </div>
           <p class="p-sum">${esc(project.summary[lang])}</p>
@@ -126,9 +132,18 @@ ${languageLinks}
         <ul class="filters" aria-label="${esc(t.filterLabel)}" hidden>
         ${filters}
         </ul>
-        <ul class="list">
-${listed.map((p) => projectRow(p, lang, t)).join("\n")}
-        </ul>
+        <div class="group" data-project-group>
+          <h2 class="section-title">${esc(t.projectsTitle)}</h2>
+          <ul class="list">
+${otherProjects.map((p) => projectRow(p, lang, t)).join("\n")}
+          </ul>
+        </div>
+        <div class="group" data-project-group>
+          <h2 class="section-title">${esc(t.toolsTitle)}</h2>
+          <ul class="list">
+${toolProjects.map((p) => projectRow(p, lang, t)).join("\n")}
+          </ul>
+        </div>
       </section>
 
       <section class="ratcat">

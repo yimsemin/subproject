@@ -259,6 +259,9 @@ button:focus-visible,
   border-top: 1px solid var(--ink);
 }
 
+.group { margin-top: clamp(28px, 4vw, 44px); }
+.group[hidden] { display: none; }
+
 .project {
   display: grid;
   grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) 9rem;
