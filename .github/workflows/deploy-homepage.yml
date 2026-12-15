@@ -58,7 +58,9 @@ jobs:
     if: (needs.package.outputs.channel == 'preview' && vars.PUBLIC_DEVELOP_PREVIEW_ENABLED == 'true') || (needs.package.outputs.channel == 'production' && vars.PRODUCTION_DEPLOY_ENABLED == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment: ${{ needs.package.outputs.channel == 'preview' && 'public-develop-preview' || 'production-workers' }}
+    environment:
+      name: ${{ needs.package.outputs.channel == 'preview' && 'public-develop-preview' || 'production-workers' }}
+      deployment: false
     concurrency:
       group: subproject-homepage-worker
       cancel-in-progress: false
