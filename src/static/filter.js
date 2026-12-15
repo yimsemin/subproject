@@ -1,6 +1,7 @@
 document.querySelectorAll("[data-project-list]").forEach(function (section) {
   var bar = section.querySelector(".filters");
   var rows = section.querySelectorAll(".project");
+  var groups = section.querySelectorAll("[data-project-group]");
   if (!bar || !rows.length) return;
 
   var buttons = bar.querySelectorAll("button[data-filter]");
@@ -11,6 +12,9 @@ document.querySelectorAll("[data-project-list]").forEach(function (section) {
         ? row.getAttribute("data-archived") === "true"
         : row.getAttribute("data-category") === filter);
       row.hidden = !match;
+    });
+    groups.forEach(function (group) {
+      group.hidden = !group.querySelector(".project:not([hidden])");
     });
     buttons.forEach(function (button) {
       button.setAttribute("aria-pressed", String(button.getAttribute("data-filter") === filter));

@@ -33,6 +33,8 @@
   "archived": "Archived",
   "archivedTag": "(Archived)",
   "filterLabel": "Project filters",
+  "projectsTitle": "Projects",
+  "toolsTitle": "subProject Tools",
   "projectsLabel": "Projects",
   "filterAll": "All",
   "filterCount": "{label} ({count})",

@@ -13,7 +13,14 @@ for (const [lang, page] of [...LANGS.map((lang) => [lang, lang === "ko" ? "dist/
   const html = await readFile(page, "utf8");
   if (lang) {
     if (!html.includes(`<html lang="${lang}">`)) fail(`${page}: html lang`);
-    if (html.split('class="project"').length - 1 !== listed.length) fail(`${page}: 프로젝트 수가 listed와 다릅니다`);
+    if (html.split('class="project" data-category=').length - 1 !== listed.length) fail(`${page}: 프로젝트 수가 listed와 다릅니다`);
+    const [mainGroup, toolsGroup, ...rest] = html.split("data-project-group").slice(1);
+    const toolCount = listed.filter((p) => p.url?.startsWith(`${site.origin}/tools/`)).length;
+    if (rest.length || !toolsGroup) fail(`${page}: 프로젝트 구역은 둘이어야 합니다`);
+    else {
+      if (toolsGroup.split('class="project" data-category=').length - 1 !== toolCount) fail(`${page}: 도구 표의 프로젝트 수가 /tools/ 프로젝트 수와 다릅니다`);
+      if (mainGroup.includes(`href="${site.origin}/tools/`)) fail(`${page}: /tools/ 프로젝트가 기존 표에 있습니다`);
+    }
     for (const project of projects.filter((p) => !p.listed)) {
       for (const text of [project.name, project.summary[lang]]) {
         if (html.includes(text)) fail(`${page}: listed:false 프로젝트 "${project.id}"가 노출됩니다`);

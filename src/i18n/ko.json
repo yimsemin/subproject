@@ -33,6 +33,8 @@
   "archived": "아카이브",
   "archivedTag": "(아카이브)",
   "filterLabel": "프로젝트 필터",
+  "projectsTitle": "프로젝트",
+  "toolsTitle": "subProject Tools",
   "projectsLabel": "프로젝트",
   "filterAll": "전체",
   "filterCount": "{label} ({count})",
