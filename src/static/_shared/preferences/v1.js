@@ -12,9 +12,17 @@ export function explicitLanguage(href, siteLocales = SITE_LANGUAGES) {
   return values.length === 1 && siteLocales.includes(values[0]) ? values[0] : null;
 }
 
-export function languagePreference(href, storage, siteLocales = SITE_LANGUAGES) {
+// The address choice: an old ?lang link first, then a project's language folder.
+function addressLanguage(href, siteLocales) {
   const explicit = explicitLanguage(href, siteLocales);
   if (explicit) return explicit;
+  const folder = new URL(href).pathname.match(/^\/(?:tools\/)?[a-z][a-z0-9-]{0,49}\/([^/]+)\/$/)?.[1];
+  return siteLocales.includes(folder) ? folder : null;
+}
+
+export function languagePreference(href, storage, siteLocales = SITE_LANGUAGES) {
+  const address = addressLanguage(href, siteLocales);
+  if (address) return address;
   try {
     const saved = storage?.getItem(LANGUAGE_KEY);
     if (siteLocales.includes(saved)) return saved;
@@ -31,16 +39,9 @@ export function saveLanguage(language, storage, siteLocales = SITE_LANGUAGES) {
 }
 
 export function rememberLanguage(href, storage, siteLocales = SITE_LANGUAGES) {
-  return saveLanguage(explicitLanguage(href, siteLocales), storage, siteLocales);
+  return saveLanguage(addressLanguage(href, siteLocales), storage, siteLocales);
 }
 
 export function renderedLanguage(preference, supportedLocales, fallback = DEFAULT_LANGUAGE) {
   return supportedLocales.includes(preference) ? preference : fallback;
-}
-
-export function localizeHref(href, language, defaultLanguage = DEFAULT_LANGUAGE) {
-  const url = new URL(href);
-  if (language === defaultLanguage) url.searchParams.delete("lang");
-  else url.searchParams.set("lang", language);
-  return url;
 }

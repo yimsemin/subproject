@@ -8,7 +8,7 @@ const reject = () => assert.fail("Unexpected upstream call");
 const request = (path, init) => new Request(root + path, init);
 
 test("home and shared assets use only the homepage develop preview", async () => {
-  for (const path of ["/", "/?lang=en", "/style.css", "/_shared/launcher/v2.js",
+  for (const path of ["/", "/en/", "/?lang=en", "/style.css", "/_shared/launcher/v2.js",
     "/_shared/preferences/v1.js", "/_shared/preferences/portal.js"]) {
     const page = await routePreview(request(path), (url) => {
       assert.equal(url.href, "https://develop-grim-subproject.subproject.workers.dev" + path);
@@ -17,7 +17,11 @@ test("home and shared assets use only the homepage develop preview", async () =>
     assert.equal(await page.text(), "homepage preview");
     assert.equal(page.headers.get("x-robots-tag"), "noindex");
   }
-  assert.equal((await routePreview(request("/en/?x=1"), reject)).headers.get("location"), "/?x=1&lang=en");
+  assert.equal((await routePreview(request("/en?x=1"), reject)).headers.get("location"), "/en/?x=1");
+  assert.equal((await routePreview(request("/tools/?lang=en&x=1"), reject)).headers.get("location"), "/en/?x=1");
+  const moved = await routePreview(request("/?lang=en"), (url) =>
+    new Response(null, { status: 302, headers: { Location: "/en/" } }));
+  assert.equal(moved.headers.get("location"), "/en/");
   assert.equal((await routePreview(request("/tools/"), reject)).headers.get("location"), "/");
 });
 

@@ -4,7 +4,7 @@
 
 | 공개 경로 | 소스 저장소 | 운영 Worker |
 | --- | --- | --- |
-| `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject` |
+| `/`, `/en/`, `/_shared/*` | `subproject` | `subproject` |
 | 등록된 `/tools/<slug>/` (TrackTXT 제외) | `subproject-tools`의 `README.md` | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
 | `/blockplan/` | `blockplan` | `blockplan` |
@@ -69,6 +69,19 @@
 ## Develop 미리보기
 
 공용 주소에 연결된 경로와 공개·검증 기준은 [미리보기 운영 기준](../deploy/preview-gateway/README.md)을 따릅니다.
+
+## robots.txt
+
+`subproject.kr` 전체의 `robots.txt`는 이 저장소의 [빌드 스크립트](../scripts/build.mjs)가 한곳에서 만듭니다. 도구 저장소에는 두지 않습니다.
+
+| 대상 | 허용 범위 |
+| --- | --- |
+| AI 학습용 로봇 | 홈(`/`, `/en/`, 예전 링크 `/?lang=…`), `/tools/` 아래, `robots.txt`와 `sitemap.xml` |
+| 검색 로봇, 사용자 요청으로 읽는 로봇 | `/estipdf/`를 뺀 전체. 사용자 요청 로봇 중 ChatGPT-User·Claude-User·Perplexity-User·Meta-ExternalFetcher는 `/estipdf/ai-guide.md`도 허용 |
+
+학습용 로봇 목록은 각 업체의 공식 크롤러 문서와 [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt)로 확인합니다. 검색용·사용자 요청용 로봇은 넣지 않습니다. `__usage_ai-training`은 로봇 이름이 아니라 학습 이용 의사를 밝히는 [공용 토큰](https://developers.google.com/search/blog/2026/10/ai-training-control)입니다.
+
+`robots.txt`는 요청일 뿐 접근을 막지 않으며 Cloudflare 설정과 함께 맞춰야 합니다. AI 봇 정책이 학습용 로봇을 차단하면 허용 경로도 403이 되고, 관리형 `robots.txt`가 켜져 있으면 Cloudflare 규칙이 이 파일 앞에 붙습니다. 허용 범위 밖의 차단은 WAF 사용자 규칙이 맡습니다. 로봇 목록이나 허용 범위를 바꾸면 WAF 규칙도 함께 바꿉니다.
 
 ## 이전 기록
 
@@ -144,7 +157,7 @@
 | [EstiPDF](https://subproject.kr/estipdf/) | `subproject.kr/estipdf/*` → `subproject-estipdf`, 버전 `cf17719a-4e07-40cf-b94f-ca4d21060486` | `/estipdf/?tool=setup`과 안내 문서가 검증한 빌드와 일치했고, Markdown·OTF 응답 형식과 Google Sheets에 한정된 연결 정책, `no-referrer`·`noindex`를 확인했다. `_headers` 설정 파일은 공개되지 않았다. 슬래시 없는 주소는 중복 쿼리 값을 보존하는 307, 이웃 경로는 404였다. |
 
 - 기존 BlockPlan 주소 `https://blockplan.subproject.kr/`와 EstiPDF 주소 `https://estipdf.subproject.kr/`, Wakeup은 계속 응답했다. EstiPDF의 기존 Pages 운영·프리뷰 배포와 링크를 유지했다.
-- 루트 `robots.txt`는 기존 사이트맵을 유지한다. `/estipdf/`만 수집 제한을 적용하고, ChatGPT-User·Claude-User·Perplexity-User·Meta-ExternalFetcher에만 정확한 `/estipdf/ai-guide.md` 예외를 제공한다. 이 규칙은 접근 권한을 강제하거나 기존 호스트의 정책을 바꾸지 않는다.
+- `/estipdf/` 수집 제한과 `ai-guide.md` 예외는 [robots.txt](#robotstxt)를 따른다.
 - 편집기 연결을 되돌릴 때는 문제 있는 앱의 정확한 Zone Route 한 건만 제거하고 기존 서브도메인 응답을 확인한다. 다른 편집기 Route, 루트 Custom Domain, Pages와 DNS는 건드리지 않는다. 루트 Worker 자체를 이전 버전 `c86f3068-d163-47f4-99e7-08fa8f1494d6`으로 되돌려야 한다면, 먼저 EstiPDF의 수집 규칙을 유지할 방법을 확인한다. 동일 규칙을 유지할 수 없다면 EstiPDF Route를 먼저 제거한다.
 
 ### TrackTXT·Uthabiti 전환

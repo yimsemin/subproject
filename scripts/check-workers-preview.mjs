@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { pages } from "../dist-worker/localized.mjs";
-const englishHtml = pages.en;
 
 const input = process.argv[2];
 assert.ok(input, "Usage: node scripts/check-workers-preview.mjs <site-url>");
@@ -11,8 +9,8 @@ const productionOrigin = "https://subproject.kr";
 
 const cases = [
   ["/", 200, "index.html", "text/html"],
-  ["/?lang=en", 200, null, "text/html"],
-  ["/?utm_source=preview&lang=en&x=1", 200, null, "text/html"],
+  ["/en/", 200, "en/index.html", "text/html"],
+  ["/en/?utm_source=preview&x=1", 200, "en/index.html", "text/html"],
   ["/?lang=fr", 200, "index.html", "text/html"],
   ["/?lang=en&lang=ko", 200, "index.html", "text/html"],
   ["/", 200, "index.html", "text/html"],
@@ -38,7 +36,7 @@ const get = (path, method) => fetch(new URL(path, base), {
   redirect: "manual",
   signal: AbortSignal.timeout(10_000),
 });
-const expectedCanonical = `${productionOrigin}/?lang=en`;
+const expectedCanonical = `${productionOrigin}/en/`;
 
 for (const [path, status, file, type] of cases) {
   const response = await get(path);
@@ -47,9 +45,7 @@ for (const [path, status, file, type] of cases) {
   assert.equal(response.headers.get("x-content-type-options"), "nosniff", path);
   assert.ok(response.headers.get("content-security-policy")?.includes("frame-ancestors 'none'"), path);
   const body = Buffer.from(await response.arrayBuffer());
-  const expected = file
-    ? await readFile(new URL(`../dist-worker/assets/${file}`, import.meta.url))
-    : Buffer.from(englishHtml);
+  const expected = await readFile(new URL(`../dist-worker/assets/${file}`, import.meta.url));
   if (path === "/robots.txt" && base.origin === productionOrigin) {
     // Cloudflare prepends its policy comments and managed rules to the site's file.
     const managedPrefix = /^(?:#[^\r\n]*\r?\n|\r?\n)*?# BEGIN Cloudflare Managed Content\r?\n[\s\S]*?\n# END Cloudflare Managed Content(?:\r?\n)+/i;
@@ -58,9 +54,7 @@ for (const [path, status, file, type] of cases) {
   } else {
     assert.deepEqual(body, expected, `${path}: response body`);
   }
-  if (!file) {
-    assert.equal(response.headers.get("content-language"), "en", path);
-    assert.equal(response.headers.get("cache-control"), "no-store", path);
+  if (file === "en/index.html") {
     assert.ok(body.includes('<html lang="en">'), path);
     assert.ok(body.includes(`rel="canonical" href="${expectedCanonical}"`), path);
     assert.ok(body.includes(`hreflang="en" href="${expectedCanonical}"`), path);
@@ -69,22 +63,27 @@ for (const [path, status, file, type] of cases) {
     assert.ok(body.includes(`hreflang="en" href="${expectedCanonical}"`), path);
   } else if (file === "sitemap.xml") {
     assert.ok(body.includes(`<loc>${expectedCanonical}</loc>`), path);
-    assert.ok(!body.includes("subproject.kr/en/"), path);
+    assert.ok(!body.includes("?lang="), path);
   }
   console.log(`OK ${status} ${path}`);
 }
 
-for (const path of ["/en", "/en/", "/en/index", "/en/index.html"]) {
-  const response = await get(`${path}?utm_source=preview&lang=ko&x=one&x=two`);
+for (const path of ["/en", "/en/index", "/en/index.html"]) {
+  const response = await get(`${path}?x=one&x=two`);
+  assert.ok([301, 307, 308].includes(response.status), path);
+  const location = new URL(response.headers.get("location"), base);
+  assert.equal(location.pathname + location.search, "/en/?x=one&x=two", path);
+  console.log(`OK ${path} → /en/`);
+}
+
+for (const path of ["/", "/tools"]) {
+  const response = await get(`${path}?utm_source=preview&lang=en&x=one&x=two`);
   assert.equal(response.status, 302, path);
   const location = new URL(response.headers.get("location"), base);
   assert.equal(location.origin, base.origin, path);
-  assert.equal(location.pathname, "/", path);
-  assert.deepEqual(location.searchParams.getAll("lang"), ["en"], path);
-  assert.deepEqual(location.searchParams.getAll("x"), ["one", "two"], path);
-  assert.equal(location.searchParams.get("utm_source"), "preview", path);
+  assert.equal(location.pathname + location.search, "/en/?utm_source=preview&x=one&x=two", path);
   assert.equal(response.headers.get("cache-control"), "no-store", path);
-  console.log(`OK ${path} → /?lang=en with other parameters preserved`);
+  console.log(`OK ${path}?lang=en → /en/ with other parameters preserved`);
 }
 
 for (const path of ["/pptx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]) {
@@ -100,8 +99,7 @@ for (const path of ["/pptx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]) {
   console.log(`OK ${path} normalizes only the exact mount root`);
 }
 
-const head = await get("/?lang=en", "HEAD");
+const head = await get("/en/", "HEAD");
 assert.equal(head.status, 200);
-assert.equal(head.headers.get("content-language"), "en");
 assert.equal(await head.text(), "");
-console.log("OK HEAD /?lang=en");
+console.log("OK HEAD /en/");

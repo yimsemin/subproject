@@ -15,10 +15,9 @@ const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => {
 });
 
 const workers = process.argv.includes("--workers");
-const base = (lang) => (lang === "ko" ? "/" : workers ? `/?lang=${lang}` : `/${lang}/`);
+const base = (lang) => (lang === "ko" ? "/" : `/${lang}/`);
 const canonical = (lang) => `${site.origin}${base(lang)}`;
 const autonym = (lang) => new Intl.DisplayNames([lang], { type: "language" }).of(lang);
-const projectLinkLanguages = (project) => project.linkLanguages ?? (project.linkLangQuery ? ["en"] : []);
 
 const sharedHead = `  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,7 +41,7 @@ const categoryCounts = CATEGORIES
   .map((category) => [category, listed.filter((p) => p.category === category).length])
   .filter(([, count]) => count > 0);
 
-const iconSprite = `  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+const iconSprite = `  <svg class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false">
 ${Object.entries(icons).map(([name, icon]) => `    <symbol id="icon-${name}" viewBox="${icon.viewBox}">${icon.body}</symbol>`).join("\n")}
   </svg>`;
 const svgIcon = (name, size, { className = "", label = "" } = {}) =>
@@ -56,11 +55,9 @@ function projectRow(project, lang, t) {
   const links = [];
   if (project.url) {
     let href = project.url;
-    if (lang !== "ko" && projectLinkLanguages(project).includes(lang)) {
-      const localized = new URL(href);
-      localized.searchParams.set("lang", lang);
-      href = localized.href;
-    }
+    if (project.linkLanguages?.includes(lang)) href = new URL(`${lang}/`, href).href;
+    // Transitional, for apps outside /tools/ that have no /en/ address yet (docs/roadmap.md).
+    else if (project.linkLangQuery && lang !== "ko") href = `${href}?lang=${lang}`;
     links.push(iconLink(href, t.open, "web"));
   }
   if (project.repo) links.push(iconLink(project.repo, t.repo, "github"));
@@ -79,8 +76,7 @@ function page(lang) {
   const languageLinks = LANGS.filter((choice) => choice !== lang).map((choice) => {
     const label = LANGS.length === 2 ? t.langSwitchText : autonym(choice);
     const accessibleLabel = LANGS.length === 2 ? t.langSwitchLabel : label;
-    const href = workers ? `/?lang=${choice}` : base(choice);
-    return `        <a class="lang" href="${href}" hreflang="${choice}" lang="${choice}" aria-label="${esc(accessibleLabel)}" data-site-language="${choice}">${esc(label)}</a>`;
+    return `        <a class="lang" href="${base(choice)}" hreflang="${choice}" lang="${choice}" aria-label="${esc(accessibleLabel)}" data-site-language="${choice}">${esc(label)}</a>`;
   }).join("\n");
   const filterLabel = (label, count) => esc(fill(t.filterCount, { label, count }));
   const filters = [
@@ -119,7 +115,7 @@ ${iconSprite}
   <div class="shell">
     <header class="site-header">
       <a class="brand" href="${base(lang)}"><picture><source data-theme-logo media="(prefers-color-scheme: dark)" srcset="/logo-dark.png"><img src="/logo-light.png" width="612" height="344" alt="${esc(t.siteName)}"></picture></a>
-      <div class="header-settings" data-language-mode="${workers ? "query" : "path"}">
+      <div class="header-settings">
 ${languageLinks}
         <select class="theme" aria-label="${esc(t.theme.label)}" data-theme-preference hidden>
           <option value="system">${esc(t.theme.system)}</option>
@@ -233,27 +229,22 @@ const output = workers ? "dist-worker/assets" : "dist";
 await rm(workers ? "dist-worker" : "dist", { recursive: true, force: true });
 await cp("src/static", output, { recursive: true });
 await buildLauncherData(output, projects);
-if (workers) {
-  // Only the default page is static. The Worker handles the supported translations.
-  await writeFile(`${output}/index.html`, page("ko"));
-  const [rule, ...lines] = (await readFile("src/static/_headers", "utf8")).trim().split(/\r?\n/);
-  if (rule !== "/*" || lines.some((line) => !/^\s+[\w-]+: .+/.test(line))) {
-    throw new Error("Worker HTML headers require a single /* rule in src/static/_headers");
-  }
-  const headers = Object.fromEntries(lines.map((line) => line.trim().split(/: (.+)/, 2)));
-  const localized = Object.fromEntries(LANGS.filter((lang) => lang !== "ko").map((lang) => [lang, page(lang)]));
-  await writeFile("dist-worker/localized.mjs",
-    `export const pages = ${JSON.stringify(localized)};\nexport const headers = ${JSON.stringify(headers)};\n`);
-} else {
-  for (const lang of LANGS) {
-    const dir = lang === "ko" ? output : `${output}/${lang}`;
-    await mkdir(dir, { recursive: true });
-    await writeFile(`${dir}/index.html`, page(lang));
-  }
+for (const lang of LANGS) {
+  const dir = lang === "ko" ? output : `${output}/${lang}`;
+  await mkdir(dir, { recursive: true });
+  await writeFile(`${dir}/index.html`, page(lang));
 }
 await writeFile(`${output}/404.html`, notFound());
 await writeFile(`${output}/sitemap.xml`, sitemap());
-// Preserve the standalone editor's crawl policy on its mounted subtree only.
+// This repository owns robots.txt for the whole domain (docs/cloudflare-cutover.md#robotstxt).
+// Training crawlers and the shared training-preference token get the home page and /tools/ only.
+const trainingAgents = `
+__usage_ai-training GPTBot ClaudeBot anthropic-ai Google-Extended Applebot-Extended
+meta-externalagent FacebookBot Amazonbot CCBot MistralAI-Training Bytespider TikTokSpider
+cohere-training-data-crawler DeepSeekBot QwenBot ERNIEBot ChatGLM-Spider Hunyuan PanguBot
+KimiBot MoonshotBot YiBot AI2Bot Ai2Bot-Dolma GoogleOther YandexAdditional YandexAdditionalBot
+Diffbot omgili Webzio-Extended Timpibot ImagesiftBot img2dataset LAIONDownloader ICC-Crawler Cotoyogi
+`.trim().split(/\s+/);
 await writeFile(`${output}/robots.txt`, [
   "User-agent: *",
   "Allow: /",
@@ -267,7 +258,17 @@ await writeFile(`${output}/robots.txt`, [
   "Disallow: /estipdf/",
   "Allow: /estipdf/ai-guide.md$",
   "",
+  ...trainingAgents.map((agent) => `User-agent: ${agent}`),
+  "Allow: /$",
+  "Allow: /en/$",
+  "Allow: /?lang=",
+  "Allow: /tools/",
+  "Allow: /robots.txt",
+  "Allow: /sitemap.xml",
+  "Disallow: /",
+  "",
   `Sitemap: ${site.origin}/sitemap.xml`,
+  `Sitemap: ${site.origin}/tools/sitemap.xml`,
   "",
 ].join("\n"));
 console.log(`built: ${listed.length} projects x ${LANGS.length} languages -> ${output}/`);
