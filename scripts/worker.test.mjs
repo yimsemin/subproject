@@ -74,6 +74,46 @@ test("portfolio links pass English only to opted-in bilingual tools", async () =
   assert.deepEqual(en, ko, "all other project links must remain unchanged");
 });
 
+const trainingAgents = `
+__usage_ai-training GPTBot ClaudeBot anthropic-ai Google-Extended Applebot-Extended
+meta-externalagent FacebookBot Amazonbot CCBot MistralAI-Training Bytespider TikTokSpider
+cohere-training-data-crawler DeepSeekBot QwenBot ERNIEBot ChatGLM-Spider Hunyuan PanguBot
+KimiBot MoonshotBot YiBot AI2Bot Ai2Bot-Dolma GoogleOther YandexAdditional YandexAdditionalBot
+Diffbot omgili Webzio-Extended Timpibot ImagesiftBot img2dataset LAIONDownloader ICC-Crawler Cotoyogi
+`.trim().split(/\s+/);
+
+// RFC 9309: a crawler follows its own group (else "*"); the longest matching rule wins, Allow on ties.
+function allowed(robots, agent, path) {
+  const groups = robots.split("\n\n").map((block) => block.split("\n"));
+  const named = (name) => groups.find((lines) => lines.includes(`User-agent: ${name}`));
+  const rules = (named(agent) ?? named("*")).flatMap((line) => {
+    const match = line.match(/^(Allow|Disallow): (.+)$/);
+    if (!match) return [];
+    const [, kind, pattern] = match;
+    const prefix = pattern.replace(/\$$/, "");
+    const matches = pattern.endsWith("$") ? path === prefix : path.startsWith(prefix);
+    return matches ? [{ allow: kind === "Allow", length: pattern.length }] : [];
+  });
+  rules.sort((a, b) => b.length - a.length || Number(b.allow) - Number(a.allow));
+  return rules[0]?.allow ?? true;
+}
+
+test("training crawlers may read only the home page and /tools/", async () => {
+  const robots = await readFile("dist-worker/assets/robots.txt", "utf8");
+  for (const agent of trainingAgents) {
+    for (const path of ["/", "/?lang=en", "/tools/", "/tools/wakeup/", "/robots.txt", "/sitemap.xml", "/tools/sitemap.xml"]) {
+      assert.equal(allowed(robots, agent, path), true, `${agent} ${path}`);
+    }
+    for (const path of ["/pptx/", "/blockplan/", "/estipdf/", "/estipdf/ai-guide.md", "/uthabiti/", "/moru/", "/en/", "/tools", "/style.css", "/?utm_source=x"]) {
+      assert.equal(allowed(robots, agent, path), false, `${agent} ${path}`);
+    }
+  }
+  for (const agent of ["Googlebot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "Claude-User", "cohere-ai"]) {
+    assert.equal(allowed(robots, agent, "/pptx/"), true, agent);
+    assert.equal(allowed(robots, agent, "/estipdf/"), false, agent);
+  }
+});
+
 test("robots restricts only mounted EstiPDF and grants a single exact guide exception", async () => {
   const expected = [
     "User-agent: *",
@@ -88,7 +128,16 @@ test("robots restricts only mounted EstiPDF and grants a single exact guide exce
     "Disallow: /estipdf/",
     "Allow: /estipdf/ai-guide.md$",
     "",
+    ...trainingAgents.map((agent) => `User-agent: ${agent}`),
+    "Allow: /$",
+    "Allow: /?lang=",
+    "Allow: /tools/",
+    "Allow: /robots.txt",
+    "Allow: /sitemap.xml",
+    "Disallow: /",
+    "",
     `Sitemap: ${origin}/sitemap.xml`,
+    `Sitemap: ${origin}/tools/sitemap.xml`,
     "",
   ].join("\n");
   for (const file of ["dist/robots.txt", "dist-worker/assets/robots.txt"]) {
