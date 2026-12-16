@@ -16,11 +16,7 @@
       "/blockplan",
       "/estipdf",
       "/uthabiti",
-      "/moru",
-      "/en",
-      "/en/",
-      "/en/index",
-      "/en/index.html"
+      "/moru"
     ]
   },
   "main": "src/worker.mjs"

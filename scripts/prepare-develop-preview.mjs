@@ -15,9 +15,7 @@ const config = JSON.parse(await readFile("wrangler.jsonc", "utf8"));
 const { compatibility_date, assets } = config;
 await cp("dist-worker/assets", path.join(destination, "assets"), { recursive: true });
 await mkdir(path.join(destination, "src"));
-await mkdir(path.join(destination, "dist-worker"));
 await cp("src/worker.mjs", path.join(destination, "src/worker.mjs"));
-await cp("dist-worker/localized.mjs", path.join(destination, "dist-worker/localized.mjs"));
 await writeFile(path.join(destination, "wrangler.preview.json"), JSON.stringify({
   name: "subproject",
   main: "src/worker.mjs",

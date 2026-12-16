@@ -28,16 +28,22 @@ export function uploadedVersion(records) {
   return uploads[0].version_id;
 }
 
-export function homepageProbeInputs(readAsset, english) {
+export function homepageProbeInputs(readAsset) {
   const paths = [
     "/style.css", "/filter.js", "/favicon.png",
     "/_shared/launcher/v2.css", "/_shared/launcher/v2.js", "/_shared/launcher/embed-v2.js",
     "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
   ];
   return new Map([
-    ["/", readAsset("index.html")], ["/?lang=en", english],
+    ["/", readAsset("index.html")], ["/en/", readAsset("en/index.html")],
     ...paths.map((path) => [path, readAsset(path.slice(1))]),
   ]);
+}
+
+// Project links on the published home pages. A release must not point visitors to a missing address.
+export function projectLinks(...pages) {
+  const links = pages.flatMap((html) => [...String(html).matchAll(/class="icon-link" href="([^"]+)"/g)]);
+  return [...new Set(links.map((match) => match[1]).filter((href) => href.startsWith(stable + "/")))];
 }
 
 export function publishProduction({ current, upload, probe, latest, promote, log, liveCheck = () => probe(stable) }) {
@@ -82,10 +88,8 @@ async function main(dir, wrangler) {
   const run = (args, output) => execFileSync(wrangler, [...args, "--config", "wrangler.preview.json",
     "--no-install-skills"], { cwd: dir, stdio: "inherit", env: { ...cloudflareEnv,
       ...(output ? { WRANGLER_OUTPUT_FILE_PATH: output } : {}) } });
-  const { pages } = await import(pathToFileURL(join(dir, "dist-worker", "localized.mjs")).href);
-  const html = pages.en;
   const hash = (value) => createHash("sha256").update(value).digest("hex");
-  const paths = homepageProbeInputs((file) => readFileSync(join(dir, "assets", file)), html);
+  const paths = homepageProbeInputs((file) => readFileSync(join(dir, "assets", file)));
   const check = async (url, valid) => {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
@@ -98,7 +102,7 @@ async function main(dir, wrangler) {
     throw new Error("Deployment check failed: " + url);
   };
   const probe = (origin, { assetsOnly = false } = {}) => Promise.all([...paths]
-    .filter(([path]) => !assetsOnly || (path !== "/" && path !== "/?lang=en"))
+    .filter(([path]) => !assetsOnly || (path !== "/" && path !== "/en/"))
     .map(([path, bytes]) => check(origin + path, async (r) => hash(Buffer.from(await r.arrayBuffer())) === hash(bytes))));
 
   if (channel === "preview") {
@@ -114,6 +118,8 @@ async function main(dir, wrangler) {
     return;
   }
 
+  // Apps deploy on their own. Stop here, before uploading, until every linked address answers.
+  for (const link of projectLinks(paths.get("/"), paths.get("/en/"))) await check(link, () => true);
   const workspace = mkdtempSync(join(tmpdir(), "subproject-wrangler-"));
   try {
     const output = join(workspace, "upload.jsonl");

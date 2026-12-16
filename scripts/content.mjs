@@ -68,15 +68,16 @@ export function validate({ site, projects, messages }) {
     }
     if (project.linkLanguages !== undefined && (
         !Array.isArray(project.linkLanguages) || project.linkLanguages.length === 0 ||
-        project.linkLangQuery !== undefined ||
         new Set(project.linkLanguages).size !== project.linkLanguages.length ||
         project.linkLanguages.some((lang) => lang === "ko" || !LANGS.includes(lang)) ||
-        URL.parse(project.url ?? "")?.origin !== site.origin)) {
-      fail(`${where}: linkLanguages는 같은 출처의 공개 주소가 지원하는 기본 언어 외 목록입니다`);
+        URL.parse(project.url ?? "")?.origin !== site.origin ||
+        !/^https:\/\/[^?#]+\/$/.test(project.url))) {
+      fail(`${where}: linkLanguages는 같은 출처의 '/'로 끝나는 공개 주소가 지원하는 기본 언어 외 목록입니다`);
     }
-    if (project.linkLangQuery !== undefined &&
-        (project.linkLangQuery !== true || URL.parse(project.url ?? "")?.origin !== site.origin)) {
-      fail(`${where}: linkLangQuery는 같은 출처의 다국어 공개 주소에만 사용합니다`);
+    const url = URL.parse(project.url ?? "");
+    if (project.linkLangQuery !== undefined && (project.linkLangQuery !== true ||
+        project.linkLanguages !== undefined || url?.origin !== site.origin || url.pathname.startsWith("/tools/"))) {
+      fail(`${where}: linkLangQuery는 '/en/' 주소가 아직 없는 /tools/ 밖의 같은 출처 프로젝트에만 씁니다`);
     }
     if (project.repo && project.visibility !== "public") fail(`${where}: 비공개 프로젝트에 repo 링크를 둘 수 없습니다`);
   }

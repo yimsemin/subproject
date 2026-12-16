@@ -17,14 +17,14 @@ function mountFor(pathname) {
   return slug ? { path: "/tools/" + slug + "/", upstream: aggregateTools } : null;
 }
 const rootFiles = new Set([
-  "/", "/404.html", "/favicon.png", "/style.css", "/filter.js", "/hero.webp",
+  "/", "/en/", "/404.html", "/favicon.png", "/style.css", "/filter.js", "/hero.webp",
   "/cat-and-mouse.webp", "/logo-dark.png", "/logo-light.png", "/og.png", "/profile.jpg",
   "/_shared/launcher/embed-v2.js", "/_shared/launcher/tools-v1.json",
   "/_shared/launcher/v1.css", "/_shared/launcher/v1.js",
   "/_shared/launcher/v2.css", "/_shared/launcher/v2.js",
   "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
 ]);
-const oldEnglish = new Set(["/en", "/en/", "/en/index", "/en/index.html"]);
+const englishAliases = new Set(["/en", "/en/index", "/en/index.html"]);
 const trackApi = "/tools/tracktxt/api/resolve";
 const bodyLimit = 24_576;
 
@@ -49,8 +49,8 @@ async function boundedBody(request) {
   }
 }
 
-function homepageLinks(result, pathname, language) {
-  if (pathname !== "/" || !result.headers.get("content-type")?.includes("text/html") ||
+function homepageLinks(result, pathname) {
+  if ((pathname !== "/" && pathname !== "/en/") || !result.headers.get("content-type")?.includes("text/html") ||
       typeof HTMLRewriter === "undefined") return result;
   return new HTMLRewriter().on("a[href]", {
     element(element) {
@@ -63,9 +63,9 @@ function homepageLinks(result, pathname, language) {
     },
   }).on(".site-header", {
     element(element) {
-      const en = language === "en";
+      const en = pathname === "/en/";
       element.after(en
-        ? '<p>Development preview · <a href="https://subproject.kr/?lang=en">Stable site</a></p>'
+        ? '<p>Development preview · <a href="https://subproject.kr/en/">Stable site</a></p>'
         : '<p>개발 미리보기 · <a href="https://subproject.kr/">정식 사이트</a></p>', { html: true });
     },
   }).transform(result);
@@ -93,12 +93,12 @@ export async function routePreview(request, fetchPreview = fetch) {
   if (request.method !== "GET" && !head && !post) {
     return reply("Method not allowed", 405, { Allow: "GET, HEAD" });
   }
-  if (oldEnglish.has(url.pathname)) {
-    url.searchParams.set("lang", "en");
-    return reply(null, 302, { Location: "/" + url.search });
-  }
+  if (englishAliases.has(url.pathname)) return reply(null, 308, { Location: "/en/" + url.search });
   if (url.pathname === "/tools" || url.pathname === "/tools/") {
-    return reply(null, 302, { Location: "/" + url.search });
+    const languages = url.searchParams.getAll("lang");
+    if (languages.length !== 1 || languages[0] !== "en") return reply(null, 302, { Location: "/" + url.search });
+    url.searchParams.delete("lang");
+    return reply(null, 302, { Location: "/en/" + url.search });
   }
 
   const mount = mountFor(url.pathname);
@@ -142,7 +142,7 @@ export async function routePreview(request, fetchPreview = fetch) {
     return reply("Unexpected preview redirect", 502);
   }
   if (result.status >= 500) return reply("Preview is temporarily unavailable", 502);
-  if (!head) result = homepageLinks(result, url.pathname, url.searchParams.get("lang"));
+  if (!head) result = homepageLinks(result, url.pathname);
   const copy = new Headers(result.headers);
   copy.delete("set-cookie");
   copy.delete("clear-site-data");

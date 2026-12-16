@@ -21,7 +21,8 @@ export async function embedHomeButton(host, browser, {
   if (!host || host.hasAttribute("data-sp-launcher-mounted")) return false;
   const slug = host.getAttribute("data-subproject-launcher") ?? "";
   const { document, location, navigator } = browser;
-  if (!slugPattern.test(slug) || location.pathname !== `/tools/${slug}/`
+  const base = `/tools/${slug}/`;
+  if (!slugPattern.test(slug) || ![base, `${base}ko/`, `${base}en/`].includes(location.pathname)
     || location.origin !== sourceOrigin || browser.matchMedia("(display-mode: standalone)").matches
     || navigator.standalone) return false;
 

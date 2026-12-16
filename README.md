@@ -2,7 +2,7 @@
 
 subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 프로젝트를 한곳에서 둘러보는 사이트입니다. 반복 업무에 쓸 도구를 찾거나, 채용·협업을 검토하며 만든 결과물을 살펴볼 수 있습니다.
 
-[정식 배포](https://subproject.kr/) · [개발 미리보기](https://develop.subproject.workers.dev/) · [English](https://subproject.kr/?lang=en)
+[정식 배포](https://subproject.kr/) · [개발 미리보기](https://develop.subproject.workers.dev/) · [English](https://subproject.kr/en/)
 
 - [**VideoReady**](https://subproject.kr/tools/videoready/)로 브라우저에서 영상 용량을 줄이거나 MP4로 변환할 수 있습니다.
 - [**Wakeup**](https://subproject.kr/tools/wakeup/)으로 브라우저에서 화면이 꺼지거나 잠기지 않게 할 수 있습니다.
@@ -14,6 +14,7 @@ subProject는 임세민이 만든 업무 자동화 도구, 유틸리티, 취미 
 
 | 하려는 일 | 먼저 볼 곳 |
 | --- | --- |
+| 남은 일 확인 | [로드맵](docs/roadmap.md) |
 | 새 도구 기획·개발 | [저장소·주소·배포 기준](docs/tool-placement.md) |
 | 기존 도구 수정 | [운영 지도에서 담당 저장소 찾기](docs/cloudflare-cutover.md#현재-운영-지도) → 해당 저장소의 작업 지침과 도구 README |
 | Cloudflare 운영 배포·복구 | [배포와 복구](docs/cloudflare-cutover.md#배포와-복구) |
