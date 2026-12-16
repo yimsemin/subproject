@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   LANGUAGE_KEY, THEME_KEY, SITE_LANGUAGES, explicitLanguage, languagePreference,
-  localizeHref, rememberLanguage, renderedLanguage,
+  rememberLanguage, renderedLanguage,
 } from "../src/static/_shared/preferences/v1.js";
 import { mountPortalLanguage } from "../src/static/_shared/preferences/portal.js";
 
@@ -28,16 +28,25 @@ test("only one registered locale falls through storage or overrides the browser 
   assert.equal(storage.getItem(LANGUAGE_KEY), "ja");
 });
 
-test("localized address keeps repeated unrelated queries and fragments", () => {
-  const input = base + "?lang=fr&tag=first&tag=second&lang=en#main";
-  const english = localizeHref(input, "en");
-  assert.deepEqual(english.searchParams.getAll("lang"), ["en"]);
-  assert.deepEqual(english.searchParams.getAll("tag"), ["first", "second"]);
-  assert.equal(english.hash, "#main");
-  assert.equal(localizeHref(input, "ko").href, base + "?tag=first&tag=second#main");
+test("a tool language folder ranks between an old ?lang link and the saved choice", () => {
+  const storage = saved("en");
+  const tool = base + "tools/qr/";
+  assert.equal(languagePreference(tool, storage), "en");
+  assert.equal(languagePreference(tool + "ko/", storage), "ko");
+  assert.equal(languagePreference(tool + "en/", saved("ko")), "en");
+  assert.equal(languagePreference(tool + "en/?lang=ko", storage), "ko");
+  assert.equal(languagePreference(tool + "en/?lang=fr", saved("ko")), "en");
+  assert.equal(languagePreference(tool + "en/", null), "en");
+  for (const path of ["en/", "qr/en/child/", "tools/qr/en/child/"]) {
+    assert.equal(languagePreference(base + path, saved("ko")), "ko", path);
+  }
+  assert.equal(languagePreference(base + "uthabiti/en/", saved("ko")), "en");
+  assert.equal(rememberLanguage(tool, storage), false);
+  assert.equal(rememberLanguage(tool + "ko/", storage), true);
+  assert.equal(storage.getItem(LANGUAGE_KEY), "ko");
 });
 
-function portal({ href, render = "ko", mode = "query", pref, blocked = false }) {
+function portal({ href, render = "ko", pref, blocked = false }) {
   const storage = saved(pref);
   let replaced = null;
   let historyUpdated = null;
@@ -47,38 +56,49 @@ function portal({ href, render = "ko", mode = "query", pref, blocked = false }) 
     historyUpdated = next;
     location.href = next;
   } };
-  const link = { dataset: { siteLanguage: render === "ko" ? "en" : "ko" } };
+  const listeners = new Map();
+  const link = {
+    dataset: { siteLanguage: render === "ko" ? "en" : "ko" },
+    addEventListener: (type, action) => listeners.set(type, action),
+  };
   const browser = { location, history, get localStorage() {
     if (blocked) throw Error("storage is unavailable");
     return storage;
   }, document: {
     documentElement: { lang: render },
-    querySelector: () => ({ dataset: { languageMode: mode } }),
     querySelectorAll: () => [link],
   } };
   mountPortalLanguage(browser);
-  return { storage, replaced, historyUpdated, link };
+  return { storage, replaced, historyUpdated, link, listeners };
 }
 
-test("stored English follows an unmarked portal URL while explicit Korean resets it", () => {
+test("stored English follows the unmarked home, and choosing Korean saves before moving", () => {
   const visit = portal({ href: base + "?tag=a&tag=b#main", pref: "en" });
-  assert.equal(visit.replaced, base + "?tag=a&tag=b&lang=en#main");
-  const english = portal({ href: visit.replaced, render: "en", pref: "en" });
+  assert.equal(visit.replaced, base + "en/?tag=a&tag=b#main");
+  const english = portal({ href: visit.replaced, render: "en", pref: "ko" });
   assert.equal(english.replaced, null);
-  assert.equal(english.link.href, "/?tag=a&tag=b&lang=ko#main");
-  const ko = portal({ href: new URL(english.link.href, base).href, pref: "en" });
-  assert.equal(ko.replaced, null);
-  assert.equal(ko.historyUpdated, base + "?tag=a&tag=b#main");
-  assert.equal(ko.storage.getItem(LANGUAGE_KEY), "ko");
-  assert.equal(ko.link.href, "/?tag=a&tag=b&lang=en#main");
+  assert.equal(english.storage.getItem(LANGUAGE_KEY), "en");
+  assert.equal(english.link.href, "/?tag=a&tag=b#main");
+  for (const type of ["click", "auxclick", "contextmenu"]) {
+    english.storage.setItem(LANGUAGE_KEY, "en");
+    english.listeners.get(type)();
+    assert.equal(english.storage.getItem(LANGUAGE_KEY), "ko", type);
+  }
+  const korean = portal({ href: base + "?tag=a#main", pref: "ko" });
+  assert.equal(korean.replaced, null);
+  assert.equal(korean.link.href, "/en/?tag=a#main");
 });
 
-test("explicit Korean works without storage and Pages /en/ remains a real entry path", () => {
+test("old ?lang links move to the matching address", () => {
+  const english = portal({ href: base + "?lang=en&tag=a#main", pref: "ko" });
+  assert.equal(english.replaced, base + "en/?tag=a#main");
+  const korean = portal({ href: base + "en/?lang=ko", render: "en", pref: "en" });
+  assert.equal(korean.replaced, base);
+  const cleaned = portal({ href: base + "?lang=ko&tag=a", pref: "en" });
+  assert.equal(cleaned.replaced, null);
+  assert.equal(cleaned.historyUpdated, base + "?tag=a");
+  assert.equal(portal({ href: base + "en/?lang=en", render: "en" }).historyUpdated, base + "en/");
   const blocked = portal({ href: base + "?lang=ko#main", pref: "en", blocked: true });
   assert.equal(blocked.replaced, null);
   assert.equal(blocked.historyUpdated, null);
-  const staticEnglish = portal({ href: base + "en/?tag=a#main", render: "en", mode: "path", pref: "ko" });
-  assert.equal(staticEnglish.replaced, null);
-  assert.equal(staticEnglish.storage.getItem(LANGUAGE_KEY), "en");
-  assert.equal(staticEnglish.link.href, "/?tag=a#main");
 });

@@ -7,6 +7,8 @@ const readyPreferences = import("../preferences/v1.js").then((module) => {
 function fallbackLanguage(url, storage) {
   const values = url.searchParams.getAll("lang");
   if (values.length === 1 && (values[0] === "ko" || values[0] === "en")) return values[0];
+  const folder = url.pathname.match(/^\/(?:tools\/)?[a-z][a-z0-9-]{0,49}\/(ko|en)\/$/)?.[1];
+  if (folder) return folder;
   try { return storage?.getItem("subproject.lang") === "en" ? "en" : "ko"; }
   catch { return "ko"; }
 }
@@ -15,10 +17,8 @@ export function homeTarget(href, storage, uiLanguage) {
   const current = new URL(href);
   const language = preferences?.languagePreference(current, storage) ?? fallbackLanguage(current, storage);
   // Do not attach tool-specific query parameters or a fragment to the portal link.
-  const target = new URL("/", current);
-  if (language !== "ko") target.searchParams.set("lang", language);
   return {
-    href: target.pathname + target.search,
+    href: language === "ko" ? "/" : `/${language}/`,
     label: (uiLanguage ?? language) === "en" ? "subProject home" : "subProject 홈으로",
   };
 }
@@ -56,6 +56,8 @@ export function mountLauncher(host, getHref) {
   control.append(fallback, icon);
 
   const sync = () => {
+    // Save an address choice so the unmarked Korean home does not restore an older one.
+    preferences?.rememberLanguage(getHref(), storage);
     const { href, label } = homeTarget(getHref(), storage, doc.documentElement?.lang || undefined);
     control.setAttribute("href", href);
     control.setAttribute("aria-label", label);
@@ -69,13 +71,7 @@ export function mountLauncher(host, getHref) {
   host.classList.add("sp-launcher");
   host.append(control);
 
-  function enrich() {
-    if (!preferences) return;
-    preferences.rememberLanguage(getHref(), storage);
-    sync();
-  }
-  if (preferences) enrich();
-  else void readyPreferences.then(enrich);
+  if (!preferences) void readyPreferences.then(sync);
 }
 
 if (typeof document !== "undefined") {

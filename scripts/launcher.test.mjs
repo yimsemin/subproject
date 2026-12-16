@@ -160,13 +160,13 @@ test("without popovers the control links directly to the tool index", () => {
 test("v2 mounts one accessible favicon link and passes only the portal language", async () => {
   const { mountLauncher, homeTarget } = await import("../src/static/_shared/launcher/v2.js");
   let href = webHref("?lang=en&tool-input=sample#private");
-  assert.deepEqual(homeTarget(href), { href: "/?lang=en", label: "subProject home" });
+  assert.deepEqual(homeTarget(href), { href: "/en/", label: "subProject home" });
   const host = fixture();
   for (const _ of [1, 2]) mountLauncher(host, () => href);
   assert.equal(host.children.length, 1);
   const [link] = host.children;
   assert.equal(link.name, "a");
-  assert.equal(link.getAttribute("href"), "/?lang=en");
+  assert.equal(link.getAttribute("href"), "/en/");
   assert.equal(link.getAttribute("aria-label"), "subProject home");
   assert.equal(link.getAttribute("referrerpolicy"), "no-referrer");
   assert.equal(link.title, "subProject home");
@@ -204,7 +204,7 @@ test("v2 preserves stored English across a Korean-only tool without relabeling i
   };
   mountLauncher(host, () => webHref("?tool-path=private#private"));
   const [link] = host.children;
-  assert.equal(link.getAttribute("href"), "/?lang=en");
+  assert.equal(link.getAttribute("href"), "/en/");
   assert.equal(link.getAttribute("aria-label"), "subProject 홈으로");
   assert.deepEqual(writes, []);
 });
@@ -215,8 +215,43 @@ test("v2 preserves home navigation if the preferences module is missing", async 
   const { mountLauncher } = await import("data:text/javascript;base64," + source.toString("base64"));
   const host = fixture();
   mountLauncher(host, () => webHref("?lang=en&tool-private=1"));
-  assert.equal(host.children[0].getAttribute("href"), "/?lang=en");
+  assert.equal(host.children[0].getAttribute("href"), "/en/");
   assert.equal(host.children[0].children[1].getAttribute("src"), "/favicon.png");
+});
+
+test("v2 follows tool language folders without a reload, even when storage is blocked", async () => {
+  const { mountLauncher } = await import("../src/static/_shared/launcher/v2.js");
+  const source = await readFile("src/static/_shared/launcher/v2.js");
+  const fallbackOnly = await import("data:text/javascript;base64," + source.toString("base64"));
+  for (const mount of [mountLauncher, fallbackOnly.mountLauncher]) {
+    const host = fixture();
+    host.ownerDocument.defaultView = { get localStorage() { throw Error("blocked"); } };
+    let href = webHref("en/");
+    mount(host, () => href);
+    const [link] = host.children;
+    assert.equal(link.getAttribute("href"), "/en/");
+    for (const [path, target] of [["ko/", "/"], ["en/", "/en/"], ["", "/"]]) {
+      href = webHref(path);
+      link.listeners.get("click")();
+      assert.equal(link.getAttribute("href"), target, path);
+    }
+  }
+});
+
+test("v2 saves the folder language so the unmarked home stays Korean", async () => {
+  const { mountLauncher } = await import("../src/static/_shared/launcher/v2.js");
+  const host = fixture();
+  let stored = "en";
+  host.ownerDocument.defaultView = {
+    localStorage: { getItem: () => stored, setItem: (_key, value) => { stored = value; } },
+  };
+  let href = webHref("en/");
+  mountLauncher(host, () => href);
+  const [link] = host.children;
+  href = webHref("ko/");
+  link.listeners.get("pointerdown")();
+  assert.equal(link.getAttribute("href"), "/");
+  assert.equal(stored, "ko");
 });
 
 test("legacy module load callbacks get a mounted anchor before delayed preferences", async () => {
@@ -246,7 +281,7 @@ test("legacy module load callbacks get a mounted anchor before delayed preferenc
     release();
     await import(delayed);
     await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(host.children[0].getAttribute("href"), "/?lang=en");
+    assert.equal(host.children[0].getAttribute("href"), "/en/");
   } finally {
     release();
     delete globalThis[token];
@@ -285,7 +320,7 @@ test("one-time embed loads the root assets in order and hides the home button in
   });
   assert.equal(await embedHomeButton(host, browser, options), true);
   assert.deepEqual(events, ["style", "module"]);
-  assert.equal(host.firstElementChild.getAttribute("href"), "/?lang=en");
+  assert.equal(host.firstElementChild.getAttribute("href"), "/en/");
   assert.equal(host.hidden, false);
   fullscreen.matches = true;
   callbacks.get("change")();
@@ -297,8 +332,18 @@ test("one-time embed loads the root assets in order and hides the home button in
   assert.equal(host.children.length, 1);
 });
 
+test("embed shows the home button on each language address of its own tool", async () => {
+  for (const [path, home] of [["/tools/demo/", "/"], ["/tools/demo/ko/", "/"], ["/tools/demo/en/", "/en/"]]) {
+    const { host, browser, options } = embedTest({ path });
+    assert.equal(await embedHomeButton(host, browser, options), true, path);
+    assert.equal(host.hidden, false);
+    assert.equal(host.firstElementChild.getAttribute("href"), home, path);
+  }
+});
+
 test("embed does not load on the wrong path, another origin, or installed mode", async () => {
-  for (const input of [{ path: "/" }, { path: "/tools/demo/child/" }, { origin: "https://example.invalid" }, { standalone: true }]) {
+  for (const input of [{ path: "/" }, { path: "/tools/demo/child/" }, { path: "/tools/demo/fr/" }, { path: "/tools/demo/en/child/" },
+    { path: "/tools/other/en/" }, { origin: "https://example.invalid" }, { standalone: true }]) {
     const { host, browser, options, events } = embedTest(input);
     assert.equal(await embedHomeButton(host, browser, options), false);
     assert.equal(host.hidden, true);

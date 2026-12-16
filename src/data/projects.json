@@ -48,7 +48,7 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/videoready/",
-    "linkLangQuery": true,
+    "linkLanguages": ["en"],
     "summary": {
       "ko": "영상을 브라우저에서 줄이거나 MP4로 변환",
       "en": "Shrinks a video or converts it to MP4 in the browser"
@@ -62,7 +62,7 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/wakeup/",
-    "linkLangQuery": true,
+    "linkLanguages": ["en"],
     "summary": {
       "ko": "타이머와 전체 화면 시계를 갖춘 화면 꺼짐·잠금 방지 도구",
       "en": "Keeps the screen awake, with a timer and a full-screen clock"
@@ -76,7 +76,7 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/simple-light/",
-    "linkLangQuery": true,
+    "linkLanguages": ["en"],
     "summary": {
       "ko": "화면을 단색, 그라데이션, 링 조명으로 쓰는 도구",
       "en": "Turns a screen into a solid, gradient or ring light"
@@ -91,7 +91,7 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/qr/",
-    "linkLangQuery": true,
+    "linkLanguages": ["en"],
     "summary": {
       "ko": "주소나 문구로 QR 코드를 만들어 PNG·SVG로 저장",
       "en": "Turns a link or text into a QR code you can save as PNG or SVG"
@@ -121,7 +121,7 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/hwp-hwpx/",
-    "linkLangQuery": true,
+    "linkLanguages": ["en"],
     "summary": {
       "ko": "한글 문서의 HWP·HWPX 상호 변환",
       "en": "Converts Korean documents between HWP and HWPX"
@@ -136,7 +136,7 @@
     "visibility": "private",
     "listed": true,
     "url": "https://subproject.kr/tools/screen-clip/",
-    "linkLangQuery": true,
+    "linkLanguages": ["en"],
     "summary": {
       "ko": "화면 녹화 또는 영상 일부를 GIF·동영상으로 저장",
       "en": "Records your screen or clips a video into a GIF or video"

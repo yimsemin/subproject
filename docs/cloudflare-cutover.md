@@ -4,7 +4,7 @@
 
 | 공개 경로 | 소스 저장소 | 운영 Worker |
 | --- | --- | --- |
-| `/`, `/?lang=en`, `/_shared/launcher/*` | `subproject` | `subproject` |
+| `/`, `/en/`, `/_shared/*` | `subproject` | `subproject` |
 | 등록된 `/tools/<slug>/` (TrackTXT 제외) | `subproject-tools`의 `README.md` | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
 | `/blockplan/` | `blockplan` | `blockplan` |
@@ -76,7 +76,7 @@
 
 | 대상 | 허용 범위 |
 | --- | --- |
-| AI 학습용 로봇 | 홈(`/`, `/?lang=…`), `/tools/` 아래, `robots.txt`와 `sitemap.xml` |
+| AI 학습용 로봇 | 홈(`/`, `/en/`, 예전 링크 `/?lang=…`), `/tools/` 아래, `robots.txt`와 `sitemap.xml` |
 | 검색 로봇, 사용자 요청으로 읽는 로봇 | `/estipdf/`를 뺀 전체. 사용자 요청 로봇 중 ChatGPT-User·Claude-User·Perplexity-User·Meta-ExternalFetcher는 `/estipdf/ai-guide.md`도 허용 |
 
 학습용 로봇 목록은 각 업체의 공식 크롤러 문서와 [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt)로 확인합니다. 검색용·사용자 요청용 로봇은 넣지 않습니다. `__usage_ai-training`은 로봇 이름이 아니라 학습 이용 의사를 밝히는 [공용 토큰](https://developers.google.com/search/blog/2026/10/ai-training-control)입니다.

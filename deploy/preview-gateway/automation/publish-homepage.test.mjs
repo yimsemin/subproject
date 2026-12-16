@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activeVersion, homepageProbeInputs, publishProduction, uploadedVersion } from "./publish-homepage.mjs";
+import { activeVersion, homepageProbeInputs, projectLinks, publishProduction, uploadedVersion } from "./publish-homepage.mjs";
 
 const old = "11111111-1111-4111-8111-111111111111";
 const next = "22222222-2222-4222-8222-222222222222";
@@ -52,18 +52,26 @@ test("accepts only a scoped version upload and an unambiguous previous version",
   assert.throws(() => activeVersion({ deployments: [{ versions: [{version_id: old, percentage: 60}] }] }));
 });
 
+test("release checks every same-site project link once, and nothing else", () => {
+  const link = (href) => `<a class="icon-link" href="${href}">`;
+  const ko = link(`${production}/tools/qr/`) + link("https://example.invalid/") +
+    `<link rel="canonical" href="${production}/">`;
+  const en = link(`${production}/tools/qr/en/`) + link(`${production}/tools/qr/`);
+  assert.deepEqual(projectLinks(Buffer.from(ko), en), [`${production}/tools/qr/`, `${production}/tools/qr/en/`]);
+});
+
 test("homepage deployment probes use exact packaged pages, favicon, and shared scripts", () => {
-  const inputs = homepageProbeInputs((name) => Buffer.from(name), "English response");
+  const inputs = homepageProbeInputs((name) => Buffer.from(name));
   const assets = [
     "/style.css", "/filter.js", "/favicon.png",
     "/_shared/launcher/v2.css", "/_shared/launcher/v2.js", "/_shared/launcher/embed-v2.js",
     "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
   ];
-  assert.deepEqual([...inputs.keys()], ["/", "/?lang=en", ...assets]);
+  assert.deepEqual([...inputs.keys()], ["/", "/en/", ...assets]);
   assert.equal(inputs.get("/").toString(), "index.html");
-  assert.equal(inputs.get("/?lang=en"), "English response");
+  assert.equal(inputs.get("/en/").toString(), "en/index.html");
   for (const asset of assets) assert.equal(inputs.get(asset).toString(), asset.slice(1));
   assert.throws(() => homepageProbeInputs((name) => {
     if (name === "_shared/preferences/v1.js") throw Error("missing preferences");
-  }, "English response"), /missing preferences/);
+  }), /missing preferences/);
 });
