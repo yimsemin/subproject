@@ -42,7 +42,7 @@ const categoryCounts = CATEGORIES
   .map((category) => [category, listed.filter((p) => p.category === category).length])
   .filter(([, count]) => count > 0);
 
-const iconSprite = `  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+const iconSprite = `  <svg class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false">
 ${Object.entries(icons).map(([name, icon]) => `    <symbol id="icon-${name}" viewBox="${icon.viewBox}">${icon.body}</symbol>`).join("\n")}
   </svg>`;
 const svgIcon = (name, size, { className = "", label = "" } = {}) =>
@@ -253,7 +253,15 @@ if (workers) {
 }
 await writeFile(`${output}/404.html`, notFound());
 await writeFile(`${output}/sitemap.xml`, sitemap());
-// Preserve the standalone editor's crawl policy on its mounted subtree only.
+// This repository owns robots.txt for the whole domain (docs/cloudflare-cutover.md#robotstxt).
+// Training crawlers and the shared training-preference token get the home page and /tools/ only.
+const trainingAgents = `
+__usage_ai-training GPTBot ClaudeBot anthropic-ai Google-Extended Applebot-Extended
+meta-externalagent FacebookBot Amazonbot CCBot MistralAI-Training Bytespider TikTokSpider
+cohere-training-data-crawler DeepSeekBot QwenBot ERNIEBot ChatGLM-Spider Hunyuan PanguBot
+KimiBot MoonshotBot YiBot AI2Bot Ai2Bot-Dolma GoogleOther YandexAdditional YandexAdditionalBot
+Diffbot omgili Webzio-Extended Timpibot ImagesiftBot img2dataset LAIONDownloader ICC-Crawler Cotoyogi
+`.trim().split(/\s+/);
 await writeFile(`${output}/robots.txt`, [
   "User-agent: *",
   "Allow: /",
@@ -267,7 +275,16 @@ await writeFile(`${output}/robots.txt`, [
   "Disallow: /estipdf/",
   "Allow: /estipdf/ai-guide.md$",
   "",
+  ...trainingAgents.map((agent) => `User-agent: ${agent}`),
+  "Allow: /$",
+  "Allow: /?lang=",
+  "Allow: /tools/",
+  "Allow: /robots.txt",
+  "Allow: /sitemap.xml",
+  "Disallow: /",
+  "",
   `Sitemap: ${site.origin}/sitemap.xml`,
+  `Sitemap: ${site.origin}/tools/sitemap.xml`,
   "",
 ].join("\n"));
 console.log(`built: ${listed.length} projects x ${LANGS.length} languages -> ${output}/`);

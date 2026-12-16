@@ -69,6 +69,8 @@ button:focus-visible,
   outline-offset: 3px;
 }
 
+.icon-sprite { position: absolute; }
+
 .skip {
   position: absolute;
   left: 16px;
