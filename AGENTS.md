@@ -4,6 +4,8 @@
 
 요청에 “subproject 참고해” 또는 “subproject 기준으로”가 있으면, 홈페이지 저장소에서 모든 작업을 하라는 뜻이 아니라 다음 순서로 담당 저장소와 문서를 찾으라는 뜻이다.
 
+**`/tools/` 도구는 `subproject-tools`부터 본다.** 공개 주소가 `subproject.kr/tools/<slug>/`이면 코드 저장소가 따로 있어도 [`subproject-tools`](https://github.com/yimsemin/subproject-tools)의 작업 지침과 [공통 기준](https://github.com/yimsemin/subproject-tools/blob/main/docs/tool-standard.md)을 먼저 따른다. 화면·설정·`llms.txt`·검색 같은 공통 속성, 공용 구성요소, 등록과 배포 절차를 그곳에서 안내한다. 이 저장소의 문서는 그곳에서 링크한 것만 본다. 그 밖의 도구는 아래 순서를 따른다.
+
 1. **새 도구**: [저장소·주소·배포 기준](docs/tool-placement.md)으로 공개 주소, 코드 저장소, 운영 Worker를 각각 결정한다. 결정하기 전에는 저장소를 만들거나 홈페이지 목록에 먼저 등록하지 않는다.
 2. **기존 도구**: [운영 지도](docs/cloudflare-cutover.md#현재-운영-지도)로 담당 저장소·Worker를 찾고, 해당 저장소의 작업 지침과 도구 README를 따른다. 홈페이지 목록과 공용 홈 버튼만 이 저장소에서 수정한다.
 3. **배포·주소·공용 자산**: [운영과 복구](docs/cloudflare-cutover.md#배포와-복구), [언어 주소와 화면 문구](docs/shared-language.md), [공용 홈 버튼](docs/shared-launcher.md)을 따른다. “참고” 자체를 운영 배포, DNS 변경 또는 이전 주소 종료의 승인으로 해석하지 않는다.
