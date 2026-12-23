@@ -14,7 +14,8 @@ const presets = {
   },
 };
 
-// Settings for each app. A repository can pass the same settings from its own file through the "config" input.
+// Settings each repository keeps in its own file and passes through the "config" input.
+//   repository                 owner/name allowed to use the settings
 //   preset                     name of the shared rules to start from
 //   worker, mount, preview     Worker name, public path, develop preview origin
 //   root, folders              allowed top-level files and folders (default: any public file type)
@@ -26,42 +27,11 @@ const presets = {
 //   queries, pageHeaders       extra page URLs to compare, response headers of the page
 //   checks                     { path, status, headers } responses under the mount path
 //   channels                   { preview, production } settings that differ by channel
+// BlockPlan has no settings file of its own yet.
 const apps = new Map([
-  ["yimsemin/_finalhwpx", {
-    worker: "finalhwpx", mount: "/hwpx/", preview: "https://develop-keir-finalhwpx.subproject.workers.dev",
-    preset: "source",
-    folders: ["src", "vendor", "runtime"],
-    extra: [/^src\/(?:[\w-]+\/)*[\w-]+\.py$/, /^runtime\/python_stdlib\.zip$/, /^vendor\/wheels\/[\w.-]+\.whl$/],
-    unique: [
-      /^runtime\/pyodide\.mjs$/, /^runtime\/pyodide\.asm\.mjs$/, /^runtime\/pyodide\.asm\.wasm$/,
-      /^runtime\/python_stdlib\.zip$/, /^runtime\/pyodide-lock\.json$/,
-      /^vendor\/wheels\/lxml-[^/]+\.whl$/, /^vendor\/wheels\/pillow-[^/]+\.whl$/, /^vendor\/wheels\/python_hwpx-[^/]+\.whl$/,
-    ],
-  }],
-  ["yimsemin/_finalpptx", {
-    worker: "finalpptx", mount: "/pptx/", preview: "https://develop-finalpptx.subproject.workers.dev",
-    preset: "source",
-    extra: [
-      /^vendor\/jszip\.LICENSE\.markdown$/,
-      /^vendor\/dv-decoder\/(?:build\.sh|COPYING\.LGPLv2\.1|COPYRIGHT\.musl|dvdecoder\.c|LICENSE\.emscripten)$/,
-      /^vendor\/mediabunny\/LICENSE\.aac-encoder$/,
-    ],
-  }],
   ["yimsemin/blockplan", {
     worker: "blockplan", mount: "/blockplan/", preview: "https://develop-nick-blockplan.subproject.workers.dev",
     required: [/^topdesign\.html$/],
-  }],
-  ["yimsemin/estipdf", {
-    worker: "estipdf", mount: "/estipdf/", preview: "https://develop-wade-estipdf.subproject.workers.dev",
-    required: [/^ai-guide\.md$/],
-    headers: {
-      paths: ["/estipdf", "/estipdf/*"],
-      match: [/Content-Security-Policy:.*https:\/\/docs\.google\.com/, /Referrer-Policy: no-referrer/, /X-Robots-Tag: noindex/],
-    },
-    queries: ["?tool=setup"],
-    pageHeaders: {
-      "content-security-policy": "https://docs.google.com", "referrer-policy": "no-referrer", "x-robots-tag": "noindex",
-    },
   }],
 ]);
 

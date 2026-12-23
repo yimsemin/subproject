@@ -50,20 +50,14 @@
 
 정적 파일을 중심으로 배포하는 독립 제품은 [공용 배포 도구](../.github/actions/static-worker-release/package.mjs)를 씁니다. 배포 대상 선택, 패키지 검사, 미리보기 게시, 원본 대조, 정식 전환과 실패 시 복구를 이 도구가 맡습니다. 각 저장소에는 앱 고유의 설정만 두고 배포 절차를 복사하지 않습니다.
 
-| 저장소 | 설정 위치 |
-| --- | --- |
-| `_finalpptx`, `_finalhwpx`, `estiPDF`, `blockplan` | 공용 배포 도구의 앱 목록 |
-| `uthabiti` | 저장소의 `scripts/release.config.mjs`를 `config`로 전달 |
-| `tracktxt` | 저장소의 전용 스크립트를 `publish-adapter`로 실행 |
-
-- 새 앱은 저장소에 `scripts/release.config.mjs`를 두고 `select`, `package`, `publish` 단계에 `config`로 전달합니다. 항목은 도구의 주석을 따릅니다.
+- 각 저장소는 `scripts/release.config.mjs`를 두고 `select`, `package`, `publish` 단계에 `config`로 전달합니다. 항목은 도구의 주석을 따릅니다. `blockplan`의 설정만 아직 공용 배포 도구의 앱 목록에 있습니다.
 - 저장소의 워크플로는 `yimsemin/subproject/.github/actions/static-worker-release@main`을 지정해 항상 최신 도구를 씁니다. `main`에 병합한 도구 변경은 다음 배포부터 모든 저장소에 적용되므로, 병합하기 전에 각 앱의 빌드로 확인합니다.
 - 게시할 때 패키지의 모든 파일을 원본과 대조합니다. 하나라도 다르면 정식판으로 전환하지 않습니다.
 - 앱을 바꾼 `main` 푸시의 검사가 실패한 뒤 테스트만 고쳐 다시 푸시하면 자동 배포 대상에서 빠집니다. 이때는 `main`에서 CI를 수동 실행합니다.
 
 ### 번들 없이 배포하는 앱의 공통 기준
 
-FinalPPTX와 FinalHWPX처럼 소스 파일을 그대로 배포하는 앱에는 다음 기준을 함께 적용합니다. 새 앱은 설정에 `preset: "source"`를 적어 공통 기준을 불러오고 차이만 더합니다. 배포할 파일 목록과 앱 동작 검증은 각 저장소가 맡습니다.
+FinalPPTX와 FinalHWPX처럼 소스 파일을 그대로 배포하는 앱에는 다음 기준을 함께 적용합니다. 설정에 `preset: "source"`를 적어 공통 기준을 불러오고 차이만 더합니다. 배포할 파일 목록과 앱 동작 검증은 각 저장소가 맡습니다.
 
 | 항목 | 공통 기준 | 앱별 차이 |
 | --- | --- | --- |
@@ -72,7 +66,7 @@ FinalPPTX와 FinalHWPX처럼 소스 파일을 그대로 배포하는 앱에는 �
 | 예외 형식 | 그 밖의 형식은 거부 | HWPX는 `src/`의 `.py`, `runtime/python_stdlib.zip`, `vendor/wheels/`의 `.whl`. PPTX는 외부 라이브러리의 라이선스·소스 파일 7개 |
 | 필수 파일 | `index.html`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `index.html`이 `src`·`href`로 가리키는 앱 파일 | HWPX는 Pyodide 실행 파일 5개와 wheel 3종(종류별 1개) |
 
-허용된 위치에 파일을 추가하거나 이름을 바꿀 때는 앱 저장소만 고칩니다. 새 폴더·형식이나 외부 실행 파일의 이름이 필요하면 공용 배포 도구와 이 표를 함께 고칩니다.
+허용된 위치에 파일을 추가하거나 이름을 바꿀 때는 앱 저장소만 고칩니다. 새 폴더·형식이나 외부 실행 파일의 이름이 필요하면 앱 저장소의 `scripts/release.config.mjs`와 이 표를 함께 고칩니다. 공통 기준을 바꿀 때만 공용 배포 도구를 고칩니다.
 
 ## 배포 정책 적용과 인계
 
