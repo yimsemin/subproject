@@ -28,7 +28,7 @@ test("old ?lang=en links move to /en/ and keep other query parameters", async ()
 
 test("only exact mount roots get a temporary slash-preserving redirect", async () => {
   const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
-  for (const path of ["/pptx", "/hwpx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]) {
+  for (const path of ["/pptx", "/hwpx", "/blockplan", "/estipdf", "/uthabiti"]) {
     assert.ok(config.assets.run_worker_first.includes(path), "Asset routing must invoke the Worker for " + path);
     for (const method of ["GET", "HEAD"]) {
       const response = worker.fetch(request(`${path}?lang=en&x=1&x=2`, method), env);
@@ -94,7 +94,7 @@ test("training crawlers may read only the home page and /tools/", async () => {
     for (const path of ["/", "/en/", "/?lang=en", "/tools/", "/tools/wakeup/", "/robots.txt", "/sitemap.xml", "/tools/sitemap.xml"]) {
       assert.equal(allowed(robots, agent, path), true, `${agent} ${path}`);
     }
-    for (const path of ["/pptx/", "/blockplan/", "/estipdf/", "/estipdf/ai-guide.md", "/uthabiti/", "/moru/", "/en/not-a-page/", "/tools", "/style.css", "/?utm_source=x"]) {
+    for (const path of ["/pptx/", "/blockplan/", "/estipdf/", "/estipdf/ai-guide.md", "/uthabiti/", "/en/not-a-page/", "/tools", "/style.css", "/?utm_source=x"]) {
       assert.equal(allowed(robots, agent, path), false, `${agent} ${path}`);
     }
   }

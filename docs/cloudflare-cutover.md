@@ -12,7 +12,6 @@
 | `/uthabiti/` | `uthabiti` | `uthabiti` |
 | `/hwpx` · `/hwpx/` | `_finalhwpx` | `finalhwpx` |
 | `/pptx/` | `_finalpptx` | `finalpptx` |
-| `/moru/` | 비공개 전용 저장소 | `moru` |
 
 도구 모음에서 함께 배포하는 경로는 `subproject-tools`의 `tools/<slug>/tool.json` 등록 규칙을 따릅니다. `/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
 
@@ -46,6 +45,34 @@
 4. 정확히 검증한 버전만 활성화합니다. 배포 후 현재 버전과 주요 공개 링크를 확인합니다. 실패하면 **같은 Worker의 검증된 복구 버전**으로만 되돌리고 동일한 링크를 다시 확인합니다. 일상적인 파일 변경 복구를 위해 도메인 연결을 해제하지 않습니다.
 
 운영 기록에는 커밋·Worker·활성 버전·검증 시각·복구 후보를 남깁니다. 비밀값은 넣지 않습니다.
+
+### 공용 배포 도구
+
+정적 파일을 중심으로 배포하는 독립 제품은 [공용 배포 도구](../.github/actions/static-worker-release/package.mjs)를 씁니다. 배포 대상 선택, 패키지 검사, 미리보기 게시, 원본 대조, 정식 전환과 실패 시 복구를 이 도구가 맡습니다. 각 저장소에는 앱 고유의 설정만 두고 배포 절차를 복사하지 않습니다.
+
+| 저장소 | 설정 위치 |
+| --- | --- |
+| `_finalpptx`, `_finalhwpx`, `estiPDF`, `blockplan` | 공용 배포 도구의 앱 목록 |
+| `uthabiti` | 저장소의 `scripts/release.config.mjs`를 `config`로 전달 |
+| `tracktxt` | 저장소의 전용 스크립트를 `publish-adapter`로 실행 |
+
+- 새 앱은 저장소에 `scripts/release.config.mjs`를 두고 `select`, `package`, `publish` 단계에 `config`로 전달합니다. 항목은 도구의 주석을 따릅니다.
+- 저장소의 워크플로는 `yimsemin/subproject/.github/actions/static-worker-release@main`을 지정해 항상 최신 도구를 씁니다. `main`에 병합한 도구 변경은 다음 배포부터 모든 저장소에 적용되므로, 병합하기 전에 각 앱의 빌드로 확인합니다.
+- 게시할 때 패키지의 모든 파일을 원본과 대조합니다. 하나라도 다르면 정식판으로 전환하지 않습니다.
+- 앱을 바꾼 `main` 푸시의 검사가 실패한 뒤 테스트만 고쳐 다시 푸시하면 자동 배포 대상에서 빠집니다. 이때는 `main`에서 CI를 수동 실행합니다.
+
+### 번들 없이 배포하는 앱의 공통 기준
+
+FinalPPTX와 FinalHWPX처럼 소스 파일을 그대로 배포하는 앱에는 다음 기준을 함께 적용합니다. 배포할 파일 목록과 앱 동작 검증은 각 저장소가 맡습니다.
+
+| 항목 | 공통 기준 | 앱별 차이 |
+| --- | --- | --- |
+| 최상위 | `index.html`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `LICENSE`, 아이콘(`.ico`, `.png`, `.svg`) | 없음 |
+| 폴더 | `src/`, `vendor/`의 웹 파일과 `LICENSE` | HWPX는 `runtime/` 추가 |
+| 예외 형식 | 그 밖의 형식은 거부 | HWPX는 `src/`의 `.py`, `runtime/python_stdlib.zip`, `vendor/wheels/`의 `.whl`. PPTX는 외부 라이브러리의 라이선스·소스 파일 7개 |
+| 필수 파일 | `index.html`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, `index.html`이 `src`·`href`로 가리키는 앱 파일 | HWPX는 Pyodide 실행 파일 5개와 wheel 3종(종류별 1개) |
+
+허용된 위치에 파일을 추가하거나 이름을 바꿀 때는 앱 저장소만 고칩니다. 새 폴더·형식이나 외부 실행 파일의 이름이 필요하면 공용 배포 도구와 이 표를 함께 고칩니다.
 
 ## 배포 정책 적용과 인계
 
