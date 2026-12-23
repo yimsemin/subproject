@@ -90,14 +90,14 @@ async function main(dir, wrangler) {
       ...(output ? { WRANGLER_OUTPUT_FILE_PATH: output } : {}) } });
   const hash = (value) => createHash("sha256").update(value).digest("hex");
   const paths = homepageProbeInputs((file) => readFileSync(join(dir, "assets", file)));
-  const check = async (url, valid) => {
-    for (let attempt = 0; attempt < 5; attempt++) {
+  const check = async (url, valid, { attempts = 5, pause = 2000 } = {}) => {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
         const resp = await fetch(url, { redirect: "error", cache: "no-store",
           headers: { "user-agent": "curl/8.5.0" }, signal: AbortSignal.timeout(10000) });
         if (resp.ok && await valid(resp)) return;
       } catch { /* retry bounded propagation/network failures */ }
-      if (attempt < 4) await delay(2000);
+      if (attempt < attempts) await delay(pause);
     }
     throw new Error("Deployment check failed: " + url);
   };
@@ -126,7 +126,7 @@ async function main(dir, wrangler) {
     const result = await publishProduction({
       current, probe, latest,
       liveCheck: () => check(stable + "/", async (r) =>
-        hash(Buffer.from(await r.arrayBuffer())) === hash(paths.get("/"))),
+        hash(Buffer.from(await r.arrayBuffer())) === hash(paths.get("/")), { attempts: 18, pause: 5000 }),
       upload: () => {
         run(["versions", "upload", "--name", "subproject", "--tag", env.GITHUB_SHA], output);
         return uploadedVersion(readFileSync(output, "utf8"));

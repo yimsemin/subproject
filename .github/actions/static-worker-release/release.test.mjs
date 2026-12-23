@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { channelFor, configFor, pack, runtimeChanged, targetFor, verify } from "./package.mjs";
-import { inBatches, promoteVerified } from "./publish.mjs";
+import { check, inBatches, promoteVerified } from "./publish.mjs";
 
 test("release event, branch, and repository are required", () => {
   const event = (e, branch, repo = "yimsemin/estiPDF") =>
@@ -223,6 +224,18 @@ test("a build for another mount path is rejected", (t) => {
   const { check, add } = packedApp(t, "yimsemin/_finalpptx");
   add("index.html", '<link href="/assets/app.css"><script src="/assets/app.js"></script>');
   assert.throws(check, /outside \/pptx\//);
+});
+
+test("a check waits for the new response and reports the last one on failure", async (t) => {
+  let requests = 0;
+  const server = createServer((_, response) => response.end(++requests < 4 ? "old" : "new")).listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await new Promise((resolve) => server.once("listening", resolve));
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  const isNew = (response, body) => response.ok && body.toString() === "new";
+  await assert.rejects(check(url, isNew, { attempts: 2, delay: 1 }), /after 2 attempts; last response: HTTP 200, body sha256 [a-f0-9]{12}$/);
+  await check(url, isNew, { attempts: 3, delay: 1 });
+  assert.equal(requests, 4);
 });
 
 test("batched checks all run, stay within the limit, and report a failure", async () => {
