@@ -4,14 +4,18 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// Apps published without a bundler also share these locations and documents.
-const sourceApp = {
-  root: /^(?:index\.html|CHANGELOG\.md|THIRD_PARTY_NOTICES\.md|LICENSE|[\w.-]+\.(?:ico|png|svg))$/,
-  folders: ["src", "vendor"],
-  required: [/^CHANGELOG\.md$/, /^THIRD_PARTY_NOTICES\.md$/],
+// Rules shared by one kind of app. An app selects them by name and may override single settings.
+const presets = {
+  // Apps published without a bundler.
+  source: {
+    root: /^(?:index\.html|CHANGELOG\.md|THIRD_PARTY_NOTICES\.md|LICENSE|[\w.-]+\.(?:ico|png|svg))$/,
+    folders: ["src", "vendor"],
+    required: [/^CHANGELOG\.md$/, /^THIRD_PARTY_NOTICES\.md$/],
+  },
 };
 
 // Settings for each app. A repository can pass the same settings from its own file through the "config" input.
+//   preset                     name of the shared rules to start from
 //   worker, mount, preview     Worker name, public path, develop preview origin
 //   root, folders              allowed top-level files and folders (default: any public file type)
 //   extra, forbidden           file rules added to or removed from the public file types
@@ -25,8 +29,8 @@ const sourceApp = {
 const apps = new Map([
   ["yimsemin/_finalhwpx", {
     worker: "finalhwpx", mount: "/hwpx/", preview: "https://develop-keir-finalhwpx.subproject.workers.dev",
-    ...sourceApp,
-    folders: [...sourceApp.folders, "runtime"],
+    preset: "source",
+    folders: ["src", "vendor", "runtime"],
     extra: [/^src\/(?:[\w-]+\/)*[\w-]+\.py$/, /^runtime\/python_stdlib\.zip$/, /^vendor\/wheels\/[\w.-]+\.whl$/],
     unique: [
       /^runtime\/pyodide\.mjs$/, /^runtime\/pyodide\.asm\.mjs$/, /^runtime\/pyodide\.asm\.wasm$/,
@@ -36,7 +40,7 @@ const apps = new Map([
   }],
   ["yimsemin/_finalpptx", {
     worker: "finalpptx", mount: "/pptx/", preview: "https://develop-finalpptx.subproject.workers.dev",
-    ...sourceApp,
+    preset: "source",
     extra: [
       /^vendor\/jszip\.LICENSE\.markdown$/,
       /^vendor\/dv-decoder\/(?:build\.sh|COPYING\.LGPLv2\.1|COPYRIGHT\.musl|dvdecoder\.c|LICENSE\.emscripten)$/,
@@ -73,7 +77,8 @@ export async function loadConfig(file) {
 export function targetFor(repo, own, channel) {
   const app = appFor(repo, own);
   assert(app, "Repository does not own a supported Worker");
-  const target = { ...app, ...app.channels?.[channel] };
+  assert(app.preset === undefined || Object.hasOwn(presets, app.preset), "Unknown preset: " + app.preset);
+  const target = { ...presets[app.preset], ...app, ...app.channels?.[channel] };
   assert.match(target.worker, /^[a-z0-9-]+$/);
   assert.match(target.mount, /^\/(?:[a-z0-9-]+\/)+$/);
   assert.match(target.preview, /^https:\/\/[a-z0-9-]+\.subproject\.workers\.dev$/);

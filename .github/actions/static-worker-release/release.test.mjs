@@ -200,6 +200,16 @@ test("a repository-owned config adds Worker sources, files, and channel settings
   rejects("assets/tools/sample/admin.html", /Unexpected static asset/);
 });
 
+test("a repository's own settings can start from the shared rules", () => {
+  const own = { ...targetFor("yimsemin/_finalpptx"), repository: "yimsemin/sample" };
+  for (const key of ["root", "folders", "required"]) delete own[key];
+  const listed = targetFor("yimsemin/_finalpptx");
+  const target = targetFor("yimsemin/sample", own);
+  assert.deepEqual([target.root, target.folders, target.required], [listed.root, listed.folders, listed.required]);
+  assert.deepEqual(targetFor("yimsemin/sample", { ...own, folders: ["src"] }).folders, ["src"]);
+  assert.throws(() => targetFor("yimsemin/sample", { ...own, preset: "unknown" }), /Unknown preset/);
+});
+
 test("PPTX rejects HWPX-only locations and types", (t) => {
   const { check, add, remove } = packedApp(t, "yimsemin/_finalpptx");
   for (const file of ["runtime/pyodide.mjs", "src/ops.py", "vendor/wheels/lxml-6.1.whl"]) {
