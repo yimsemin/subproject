@@ -4,6 +4,9 @@ inputs:
   mode:
     description: select, package, publish, or publish-adapter
     required: true
+  config:
+    description: Repository-owned settings file; omit it for apps listed in package.mjs
+    default: ""
   dist:
     description: App-owned build output to package
     default: dist
@@ -27,6 +30,7 @@ runs:
       shell: bash
       env:
         RELEASE_MODE: ${{ inputs.mode }}
+        RELEASE_CONFIG: ${{ inputs.config }}
         RELEASE_DIST: ${{ inputs.dist }}
         RELEASE_DIRECTORY: ${{ inputs.directory }}
         RELEASE_ADAPTER: ${{ inputs.adapter }}
@@ -34,9 +38,9 @@ runs:
       run: |
         set -euo pipefail
         case "$RELEASE_MODE" in
-          select) node "$GITHUB_ACTION_PATH/package.mjs" select ;;
-          package) node "$GITHUB_ACTION_PATH/package.mjs" package "$RELEASE_DIST" "$RELEASE_DIRECTORY" ;;
-          publish) node "$GITHUB_ACTION_PATH/publish.mjs" "$RELEASE_DIRECTORY" "$RELEASE_WRANGLER" ;;
+          select) node "$GITHUB_ACTION_PATH/package.mjs" select "$RELEASE_CONFIG" ;;
+          package) node "$GITHUB_ACTION_PATH/package.mjs" package "$RELEASE_CONFIG" "$RELEASE_DIST" "$RELEASE_DIRECTORY" ;;
+          publish) node "$GITHUB_ACTION_PATH/publish.mjs" "$RELEASE_DIRECTORY" "$RELEASE_WRANGLER" "$RELEASE_CONFIG" ;;
           publish-adapter) node "$GITHUB_ACTION_PATH/publish-adapter.mjs" "$RELEASE_ADAPTER" "$RELEASE_DIRECTORY" "$RELEASE_WRANGLER" ;;
           *) exit 2 ;;
         esac

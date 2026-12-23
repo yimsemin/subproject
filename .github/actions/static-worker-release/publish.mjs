@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
-import { channelFor, runtimeChanged, targetFor, verify } from "./package.mjs";
+import { channelFor, loadConfig, runtimeChanged, targetFor, verify } from "./package.mjs";
 
 const stable = "https://subproject.kr";
 const gateway = "https://develop.subproject.workers.dev";
@@ -42,7 +42,7 @@ export async function promoteVerified({ current, upload, candidateCheck, liveChe
 async function check(url, valid) {
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(12000) });
+      const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(30000) });
       if (await valid(response)) return;
     } catch { /* Short retry for Cloudflare propagation. */ }
     if (attempt < 4) await wait(2000);
@@ -50,11 +50,23 @@ async function check(url, valid) {
   throw Error("HTTP verification failed for " + url);
 }
 
-async function main(dir, cli) {
+const includes = (response, headers = {}) =>
+  Object.entries(headers).every(([name, value]) => (response.headers.get(name) ?? "").includes(value));
+
+// Large packages would time out if every file were requested at once.
+export async function inBatches(tasks, size = 8) {
+  const queue = [...tasks];
+  await Promise.all(Array.from({ length: size }, async () => {
+    while (queue.length) await queue.shift()();
+  }));
+}
+
+async function main(dir, cli, config) {
   const env = process.env;
   const repository = env.GITHUB_REPOSITORY;
-  const target = targetFor(repository);
-  const channel = channelFor(env);
+  const own = await loadConfig(config);
+  const channel = channelFor(env, own);
+  const target = targetFor(repository, own, channel);
   if (!channel || !env.GH_TOKEN || !env.CLOUDFLARE_API_TOKEN ||
       !/^[a-f0-9]{32}$/.test(env.CLOUDFLARE_ACCOUNT_ID ?? "")) throw Error("Deployment channel or credentials unavailable");
   const evidence = verify(dir, target, env.GITHUB_SHA);
@@ -72,7 +84,7 @@ async function main(dir, cli) {
     const diff = execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", env.GITHUB_SHA, tip, "--"], {
       env: githubEnv, encoding: "utf8",
     });
-    return !runtimeChanged(diff.split("\0"));
+    return !runtimeChanged(diff.split("\0"), target);
   };
   if (!latest()) { console.log("A newer release or preview superseded this run"); return; }
 
@@ -89,17 +101,13 @@ async function main(dir, cli) {
   const run = (args, output) => execFileSync(cli, [...args, "--config", "wrangler.release.json", "--no-install-skills"], {
     cwd: dir, stdio: "inherit", env: { ...cloudflareEnv, ...(output ? { WRANGLER_OUTPUT_FILE_PATH: output } : {}) },
   });
-  const probe = (origin, publicPreview = false) => Promise.all([
-    ...[...evidence].map(([path, expected]) => check(origin + path, async (response) =>
+  const probe = (origin, publicPreview = false) => inBatches([
+    ...[...evidence].map(([path, expected]) => () => check(origin + path, async (response) =>
       response.ok && (path !== target.mount || (
-        (!publicPreview || (response.headers.get("x-robots-tag") ?? "").includes("noindex")) &&
-        (target.slug !== "estipdf" || (
-          (response.headers.get("content-security-policy") ?? "").includes("https://docs.google.com") &&
-          response.headers.get("referrer-policy") === "no-referrer" &&
-          (response.headers.get("x-robots-tag") ?? "").includes("noindex")
-        ))
+        includes(response, target.pageHeaders) && (!publicPreview || includes(response, { "x-robots-tag": "noindex" }))
       )) && hash(Buffer.from(await response.arrayBuffer())) === hash(expected))),
-    check(origin + target.mount + "not-a-release-resource", (response) => response.status === 404),
+    ...[{ path: "not-a-release-resource", status: 404 }, ...(target.checks ?? [])].map(({ path, status, headers }) => () =>
+      check(origin + target.mount + path, (response) => response.status === status && includes(response, headers))),
   ]);
   if (channel === "preview") {
     const before = await current();
@@ -133,6 +141,7 @@ async function main(dir, cli) {
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  if (process.argv.length !== 4) throw Error("Expected package directory and Wrangler path");
-  await main(resolve(process.argv[2]), resolve(process.argv[3]));
+  const [, , dir, cli, config] = process.argv;
+  if (!dir || !cli) throw Error("Expected package directory and Wrangler path");
+  await main(resolve(dir), resolve(cli), config);
 }
