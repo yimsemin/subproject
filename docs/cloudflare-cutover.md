@@ -12,7 +12,6 @@
 | `/uthabiti/` | `uthabiti` | `uthabiti` |
 | `/hwpx` · `/hwpx/` | `_finalhwpx` | `finalhwpx` |
 | `/pptx/` | `_finalpptx` | `finalpptx` |
-| `/moru/` | 비공개 전용 저장소 | `moru` |
 
 도구 모음에서 함께 배포하는 경로는 `subproject-tools`의 `tools/<slug>/tool.json` 등록 규칙을 따릅니다. `/tools`와 `/tools/`는 별도 목록이 아니라 홈으로 이동합니다. TrackTXT의 정확한 하위 경로는 자체 Worker가 우선하며, 슬래시만 없는 주소는 상위 도구 Worker가 넘겨 줍니다. 포트폴리오에 비공개 도구나 내부 편집기 링크를 새로 공개하지 않습니다.
 
