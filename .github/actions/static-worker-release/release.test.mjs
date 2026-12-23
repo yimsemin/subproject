@@ -70,3 +70,30 @@ test("failed, stale, or replaced candidates cannot take or retake traffic", asyn
   assert.deepEqual(calls, [next, before, next]);
   assert.equal(active, "external");
 });
+
+test("HWPX probes the entire runtime and excludes unrelated files", t => {
+  const root = mkdtempSync(join(tmpdir(), "hwpx-release-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dist = join(root, "dist");
+  const out = join(root, "package");
+  for (const dir of ["src", "runtime", "vendor/wheels"]) mkdirSync(join(dist, dir), { recursive: true });
+  for (const file of ["index.html", "THIRD_PARTY_NOTICES.md", "src/app.js", "src/app.css", "src/series.css",
+    "src/ops.py", "src/worker.js", "src/wheels.js", "runtime/pyodide.mjs", "runtime/pyodide.asm.mjs",
+    "runtime/pyodide.asm.wasm", "runtime/python_stdlib.zip", "runtime/pyodide-lock.json",
+    "vendor/wheels/lxml-6.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "vendor/wheels/pillow-12.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "vendor/wheels/python_hwpx-7.0-py3-none-any.whl"]) writeFileSync(join(dist, file), file);
+  const target = targetFor("yimsemin/_finalhwpx");
+  const sha = "b".repeat(40);
+  const probes = pack(out, dist, target, sha);
+  assert.equal(probes.size, 16);
+  assert(probes.has("/hwpx/runtime/python_stdlib.zip"));
+  const app = join(out, "assets/hwpx");
+  for (const name of ["private.zip", "src/other.py", "report.json", "other.whl", "vendor/wheels/python_hwpx-8-py3-none-any.whl"]) {
+    writeFileSync(join(app, name), "");
+    assert.throws(() => verify(out, target, sha), /Unexpected HWPX asset/);
+    rmSync(join(app, name));
+  }
+  rmSync(join(app, "src/ops.py"));
+  assert.throws(() => verify(out, target, sha), /Incomplete HWPX package/);
+});

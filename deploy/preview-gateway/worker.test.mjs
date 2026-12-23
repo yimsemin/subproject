@@ -26,7 +26,7 @@ test("home and shared assets use only the homepage develop preview", async () =>
 });
 
 test("unavailable paths never fall through to live services", async () => {
-  for (const path of ["/blockplanish/", "/pptxish/", "/pptx/%2Felsewhere", "/tools/_unknown/", "/tools/qr/%2fother", "/_shared/unknown.js"]) {
+  for (const path of ["/blockplanish/", "/pptxish/", "/hwpxish/", "/pptx/%2Felsewhere", "/tools/_unknown/", "/tools/qr/%2fother", "/_shared/unknown.js"]) {
     assert.equal((await routePreview(request(path), reject)).status, 404);
   }
   assert.equal((await routePreview(new Request("https://subproject.kr/pptx/"), reject)).status, 404);
@@ -37,6 +37,14 @@ test("canonical path keeps the query on the common hostname", async () => {
   const response = await routePreview(request("/pptx?lang=en&arg=1&arg=2"), reject);
   assert.equal(response.status, 308);
   assert.equal(response.headers.get("location"), "/pptx/?lang=en&arg=1&arg=2");
+});
+
+test("HWPX runtime uses only the named preview", async () => {
+  const response = await routePreview(request("/hwpx/runtime/python_stdlib.zip"), (url) => {
+    assert.equal(url.href, "https://develop-keir-finalhwpx.subproject.workers.dev/hwpx/runtime/python_stdlib.zip");
+    return new Response("runtime");
+  });
+  assert.equal(await response.text(), "runtime");
 });
 
 test("PPTX assets are forwarded only to the named develop deployment without credentials", async () => {
