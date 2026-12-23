@@ -60,7 +60,7 @@ async function verify() {
   assert.equal(route.status, 302);
   assert.equal(route.headers.get("location"), "/");
   const pages = [
-    ["/en/", 200], ["/tools/wakeup/", 200], ["/tools/tracktxt/", 200], [unknown, 404],
+    ["/en/", 200], ["/hwpx/", 200], ["/tools/wakeup/", 200], ["/tools/tracktxt/", 200], [unknown, 404],
     ["/tools/qr/", (await get(tools, "/tools/qr/", "HEAD")).status],
   ];
   for (const [path, status] of pages) {

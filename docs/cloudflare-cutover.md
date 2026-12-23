@@ -10,6 +10,7 @@
 | `/blockplan/` | `blockplan` | `blockplan` |
 | `/estipdf/` | `estiPDF` | `estipdf` |
 | `/uthabiti/` | `uthabiti` | `uthabiti` |
+| `/hwpx` · `/hwpx/` | `_finalhwpx` | `finalhwpx` |
 | `/pptx/` | `_finalpptx` | `finalpptx` |
 | `/moru/` | 비공개 전용 저장소 | `moru` |
 

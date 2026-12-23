@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const targets = new Map([
+  ["yimsemin/_finalhwpx", ["finalhwpx", "hwpx", "develop-keir-finalhwpx"]],
   ["yimsemin/_finalpptx", ["finalpptx", "pptx", "develop-finalpptx"]],
   ["yimsemin/blockplan", ["blockplan", "blockplan", "develop-nick-blockplan"]],
   ["yimsemin/estipdf", ["estipdf", "estipdf", "develop-wade-estipdf"]],
@@ -27,7 +28,7 @@ export function channelFor({ GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_R
 export function runtimeChanged(paths) {
   return paths.some((file) => /^(src|public|samples|vendor)\//.test(file) ||
     /^(?:[^/]+\.(?:html|js|ts|css|png|ico|woff2?)|package(?:-lock)?\.json|\.node-version|\.npmrc)$/.test(file) ||
-    /^scripts\/buildPages\.js$/.test(file) ||
+    /^scripts\/(?:buildPages\.js|serve\.mjs|engine\.mjs)$/.test(file) ||
     ["CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md"].includes(file));
 }
 
@@ -58,12 +59,24 @@ export function verify(dir, target, sha) {
     "vendor/dv-decoder/COPYRIGHT.musl", "vendor/dv-decoder/dvdecoder.c", "vendor/dv-decoder/LICENSE.emscripten",
     "vendor/mediabunny/LICENSE.aac-encoder",
   ]);
+  const hwpxAssets = new Set([
+    "index.html", "THIRD_PARTY_NOTICES.md", "src/app.css", "src/series.css", "src/app.js",
+    "src/worker.js", "src/ops.py", "src/wheels.js", "runtime/pyodide.mjs", "runtime/pyodide.asm.mjs",
+    "runtime/pyodide.asm.wasm", "runtime/python_stdlib.zip", "runtime/pyodide-lock.json",
+    "wheel:lxml", "wheel:pillow", "wheel:python_hwpx",
+  ]);
+  const hwpxProbes = [];
   function scan(path, prefix = "") {
     for (const entry of readdirSync(path, { withFileTypes: true })) {
       assert(/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(entry.name), "Unsafe static asset name: " + entry.name);
       const rel = prefix + entry.name;
       if (entry.isDirectory()) scan(join(path, entry.name), rel + "/");
-      else assert(entry.isFile() && (entry.name === "LICENSE" || publicExtension.test(entry.name) ||
+      else if (target.slug === "hwpx") {
+        const wheel = /^vendor\/wheels\/(?:(lxml|pillow)-[\d.]+-cp\d+-cp\d+-pyemscripten_[\d_]+_wasm32|(python_hwpx)-[\d.]+-py3-none-any)\.whl$/.exec(rel);
+        const key = wheel ? "wheel:" + (wheel[1] || wheel[2]) : rel;
+        assert(entry.isFile() && hwpxAssets.delete(key), "Unexpected HWPX asset: " + rel);
+        if (rel !== "index.html") hwpxProbes.push(rel);
+      } else assert(entry.isFile() && (entry.name === "LICENSE" || publicExtension.test(entry.name) ||
         (target.slug === "pptx" && pptxVendor.has(rel))) &&
         entry.name !== "robots.txt", "Unexpected static asset: " + rel);
     }
@@ -71,7 +84,10 @@ export function verify(dir, target, sha) {
   scan(app);
   const index = readFileSync(join(app, "index.html"));
   const probe = new Map([[target.mount, index]]);
-  if (target.slug === "pptx") {
+  if (target.slug === "hwpx") {
+    assert.equal(hwpxAssets.size, 0, "Incomplete HWPX package");
+    for (const rel of hwpxProbes) probe.set(target.mount + rel, readFileSync(join(app, rel)));
+  } else if (target.slug === "pptx") {
     probe.set(target.mount + "src/styles.css", readFileSync(join(app, "src/styles.css")));
     probe.set(target.mount + "src/app.js", readFileSync(join(app, "src/app.js")));
   } else {
