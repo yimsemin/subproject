@@ -13,6 +13,19 @@
     }
   },
   {
+    "id": "hwpx",
+    "name": "_최종.hwpx",
+    "category": "work",
+    "status": "available",
+    "visibility": "private",
+    "listed": true,
+    "url": "https://subproject.kr/hwpx/",
+    "summary": {
+      "ko": "제출 직전 HWPX 한글 문서의 그림 용량, 폰트, 스타일 정리",
+      "en": "Cleans up image size, fonts, and styles in a Korean HWPX document before you submit it"
+    }
+  },
+  {
     "id": "uthabiti",
     "name": "Uthabiti",
     "category": "hobby",

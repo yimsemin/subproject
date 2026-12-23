@@ -1,4 +1,4 @@
-const mountRoots = new Set(["/pptx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]);
+const mountRoots = new Set(["/pptx", "/hwpx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]);
 
 const redirect = (status, location) =>
   new Response(null, { status, headers: { "Cache-Control": "no-store", Location: location } });
