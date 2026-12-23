@@ -39,15 +39,18 @@ export async function promoteVerified({ current, upload, candidateCheck, liveChe
   }
 }
 
-async function check(url, valid) {
-  for (let attempt = 0; attempt < 5; attempt++) {
+export async function check(url, valid, { attempts = 5, delay = 2000 } = {}) {
+  let last;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(30000) });
-      if (await valid(response)) return;
-    } catch { /* Short retry for Cloudflare propagation. */ }
-    if (attempt < 4) await wait(2000);
+      const body = Buffer.from(await response.arrayBuffer());
+      if (valid(response, body)) return;
+      last = "HTTP " + response.status + ", body sha256 " + hash(body).slice(0, 12);
+    } catch (error) { last = error.message; }
+    if (attempt < attempts) await wait(delay);
   }
-  throw Error("HTTP verification failed for " + url);
+  throw Error("HTTP verification failed for " + url + " after " + attempts + " attempts; last response: " + last);
 }
 
 const includes = (response, headers = {}) =>
@@ -102,10 +105,10 @@ async function main(dir, cli, config) {
     cwd: dir, stdio: "inherit", env: { ...cloudflareEnv, ...(output ? { WRANGLER_OUTPUT_FILE_PATH: output } : {}) },
   });
   const probe = (origin, publicPreview = false) => inBatches([
-    ...[...evidence].map(([path, expected]) => () => check(origin + path, async (response) =>
+    ...[...evidence].map(([path, expected]) => () => check(origin + path, (response, body) =>
       response.ok && (path !== target.mount || (
         includes(response, target.pageHeaders) && (!publicPreview || includes(response, { "x-robots-tag": "noindex" }))
-      )) && hash(Buffer.from(await response.arrayBuffer())) === hash(expected))),
+      )) && hash(body) === hash(expected))),
     ...[{ path: "not-a-release-resource", status: 404 }, ...(target.checks ?? [])].map(({ path, status, headers }) => () =>
       check(origin + target.mount + path, (response) => response.status === status && includes(response, headers))),
   ]);
@@ -123,8 +126,9 @@ async function main(dir, cli, config) {
     console.log("Worker result: " + await promoteVerified({
       current, latest,
       candidateCheck: (id) => probe("https://" + id.slice(0, 8) + "-" + target.worker + ".subproject.workers.dev"),
-      liveCheck: () => check(stable + target.mount, async (response) =>
-        response.ok && hash(Buffer.from(await response.arrayBuffer())) === hash(evidence.get(target.mount))),
+      // The candidate already passed every check; wait for the switch to reach the public address.
+      liveCheck: () => check(stable + target.mount, (response, body) =>
+        response.ok && hash(body) === hash(evidence.get(target.mount)), { attempts: 18, delay: 5000 }),
       upload: () => {
         run(["versions", "upload", "--name", target.worker, "--tag", env.GITHUB_SHA], output);
         const found = readFileSync(output, "utf8").trim().split(/\r?\n/).map(JSON.parse).filter((r) => r.type === "version-upload");
