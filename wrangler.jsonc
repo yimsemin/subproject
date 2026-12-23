@@ -16,8 +16,7 @@
       "/hwpx",
       "/blockplan",
       "/estipdf",
-      "/uthabiti",
-      "/moru"
+      "/uthabiti"
     ]
   },
   "main": "src/worker.mjs"
