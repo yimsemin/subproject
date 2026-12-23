@@ -28,7 +28,7 @@ test("old ?lang=en links move to /en/ and keep other query parameters", async ()
 
 test("only exact mount roots get a temporary slash-preserving redirect", async () => {
   const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
-  for (const path of ["/pptx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]) {
+  for (const path of ["/pptx", "/hwpx", "/blockplan", "/estipdf", "/uthabiti", "/moru"]) {
     assert.ok(config.assets.run_worker_first.includes(path), "Asset routing must invoke the Worker for " + path);
     for (const method of ["GET", "HEAD"]) {
       const response = worker.fetch(request(`${path}?lang=en&x=1&x=2`, method), env);
