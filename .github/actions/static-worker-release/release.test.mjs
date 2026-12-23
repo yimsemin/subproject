@@ -8,13 +8,13 @@ import { channelFor, configFor, pack, runtimeChanged, targetFor, verify } from "
 import { check, inBatches, promoteVerified } from "./publish.mjs";
 
 test("release event, branch, and repository are required", () => {
-  const event = (e, branch, repo = "yimsemin/estiPDF") =>
-    channelFor({ GITHUB_EVENT_NAME: e, GITHUB_REF: "refs/heads/" + branch, GITHUB_REPOSITORY: repo });
+  const event = (e, branch, repo = "yimsemin/Sample") =>
+    channelFor({ GITHUB_EVENT_NAME: e, GITHUB_REF: "refs/heads/" + branch, GITHUB_REPOSITORY: repo }, { repository: "yimsemin/sample" });
   assert.equal(event("push", "main"), "production");
   assert.equal(event("workflow_dispatch", "develop"), "preview");
   assert.equal(event("push", "develop"), null);
   assert.equal(event("pull_request", "main"), null);
-  assert.equal(event("push", "main", "other/estipdf"), null);
+  assert.equal(event("push", "main", "other/sample"), null);
   assert(!runtimeChanged(["docs/deployment-addresses.md", "README.md"]));
   assert(runtimeChanged(["public/_headers"]));
   assert(runtimeChanged(["vite.config.ts"]));
@@ -23,26 +23,31 @@ test("release event, branch, and repository are required", () => {
   assert(!runtimeChanged(["scripts/serve.mjs", "scripts/engine.mjs", "scripts/test.js", "tests/build.mjs"]));
 });
 
-test("EstiPDF route headers remain scoped, and route changes are rejected", () => {
+test("route headers remain scoped, and route changes are rejected", () => {
   const top = mkdtempSync(join(tmpdir(), "static-release-"));
   try {
     const dist = join(top, "dist");
     const out = join(top, "out");
     mkdirSync(join(dist, "assets"), { recursive: true });
     const write = (p, content) => writeFileSync(join(dist, p), content);
-    write("index.html", '<script src="/estipdf/assets/app.js"></script><link href="/estipdf/assets/app.css">');
+    write("index.html", '<script src="/sample/assets/app.js"></script><link href="/sample/assets/app.css">');
     write("assets/app.js", "");
     write("assets/app.css", "");
-    write("ai-guide.md", "");
+    write("guide.md", "");
     write("robots.txt", "");
     write("_headers", "/*\n  Content-Security-Policy: connect-src https://docs.google.com\n  Referrer-Policy: no-referrer\n  X-Robots-Tag: noindex\n");
-    const target = targetFor("yimsemin/estiPDF");
+    const own = {
+      repository: "yimsemin/sample", worker: "sample", mount: "/sample/", preview: "https://develop-sample.subproject.workers.dev",
+      required: [/^guide\.md$/], queries: ["?tool=setup"],
+      headers: { paths: ["/sample", "/sample/*"], match: [/Content-Security-Policy:/, /X-Robots-Tag: noindex/] },
+    };
+    const target = targetFor(own.repository, own);
     const sha = "a".repeat(40);
     const probes = pack(out, dist, target, sha);
-    assert(probes.has("/estipdf/?tool=setup"));
+    assert(probes.has("/sample/?tool=setup"));
     assert(!probes.has("/robots.txt"));
     assert.throws(() => verify(out, target, "b".repeat(40)));
-    assert.throws(() => verify(out, targetFor("yimsemin/blockplan"), sha));
+    assert.throws(() => verify(out, targetFor(own.repository, { ...own, mount: "/other/" }), sha));
     writeFileSync(join(out, "wrangler.release.json"), '{"routes":["example.com/*"]}');
     assert.throws(() => verify(out, target, sha));
   } finally {
@@ -75,22 +80,21 @@ test("failed, stale, or replaced candidates cannot take or retake traffic", asyn
   assert.equal(active, "external");
 });
 
-const sourceApps = {
-  "yimsemin/_finalpptx": ["favicon.ico", "LICENSE", "vendor/jszip.min.js", "vendor/jszip.LICENSE.markdown",
-    "vendor/dv-decoder/build.sh", "vendor/dv-decoder/COPYING.LGPLv2.1", "vendor/dv-decoder/COPYRIGHT.musl",
-    "vendor/dv-decoder/dvdecoder.c", "vendor/dv-decoder/LICENSE.emscripten", "vendor/mediabunny/LICENSE",
-    "vendor/mediabunny/LICENSE.aac-encoder"],
-  "yimsemin/_finalhwpx": ["src/ops.py", "src/worker.js", "src/wheels.js", "runtime/pyodide.mjs", "runtime/pyodide.asm.mjs",
-    "runtime/pyodide.asm.wasm", "runtime/python_stdlib.zip", "runtime/pyodide-lock.json",
-    "vendor/wheels/lxml-6.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
-    "vendor/wheels/pillow-12.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
-    "vendor/wheels/python_hwpx-7.0-py3-none-any.whl"],
+const sourceFiles = ["index.html", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "LICENSE", "favicon.ico", "src/styles.css", "src/app.js",
+  "src/ops.py", "vendor/lib.min.js", "vendor/lib.LICENSE.markdown", "vendor/wheels/lib-1.0.whl", "runtime/engine.wasm", "runtime/stdlib.zip"];
+
+const sourceApp = {
+  repository: "yimsemin/source", worker: "source", mount: "/source/", preview: "https://develop-source.subproject.workers.dev",
+  preset: "source",
+  folders: ["src", "vendor", "runtime"],
+  extra: [/^src\/(?:[\w-]+\/)*[\w-]+\.py$/, /^vendor\/lib\.LICENSE\.markdown$/, /^runtime\/stdlib\.zip$/, /^vendor\/wheels\/[\w.-]+\.whl$/],
+  unique: [/^runtime\/engine\.wasm$/, /^runtime\/stdlib\.zip$/, /^vendor\/wheels\/lib-[^/]+\.whl$/],
 };
 
-function packedApp(t, repo) {
+function packedApp(t) {
   const root = mkdtempSync(join(tmpdir(), "source-app-release-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const files = ["index.html", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "src/styles.css", "src/app.js", ...sourceApps[repo]];
+  const files = sourceFiles;
   const index = '<link href="src/styles.css?v=1"><a href="#top"></a><a href="https://example.com/x.js"></a>' +
     '<script src="./src/app.js"></script>';
   const write = (dir, file, content = file === "index.html" ? index : file) => {
@@ -98,7 +102,7 @@ function packedApp(t, repo) {
     writeFileSync(join(dir, file), content);
   };
   for (const file of files) write(join(root, "dist"), file);
-  const target = targetFor(repo);
+  const target = targetFor(sourceApp.repository, sourceApp);
   const sha = "b".repeat(40);
   const out = join(root, "package");
   const probes = pack(out, join(root, "dist"), target, sha);
@@ -111,44 +115,41 @@ function packedApp(t, repo) {
   };
 }
 
-for (const repo of Object.keys(sourceApps)) {
-  test(repo + " follows the shared asset rules", (t) => {
-    const { files, probes, target, check, add, remove } = packedApp(t, repo);
-    const expected = files.map((file) => target.mount + (file === "index.html" ? "" : file));
-    assert.deepEqual([...probes.keys()].sort(), expected.sort());
-    for (const file of ["icon.svg", "LICENSE", "src/added.js", "src/parts/added.css", "vendor/added/LICENSE"]) {
-      add(file);
-      assert(check().has(target.mount + file));
-    }
-    add("src/help.html");
-    add("src/parts/index.html");
-    assert(check().has(target.mount + "src/help") && check().has(target.mount + "src/parts/"));
-    for (const file of ["report.json", "notes.md", "app.js", "robots.txt", "src/robots.txt", "private.zip", "other.whl",
-      "docs/guide.md", "tests/app.js", "src/sample.hwpx", "src/sample.pptx", "src/data.zip", "vendor/tool.exe"]) {
-      add(file);
-      assert.throws(check, /Unexpected static asset/, file);
-      remove(file);
-    }
-    for (const file of ["CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "src/styles.css", "src/app.js"]) {
-      remove(file);
-      assert.throws(check, /Missing static asset/, file);
-      add(file);
-    }
-    check();
-  });
-}
-
-test("HWPX runtime files are complete, unique, and limited to their folders", (t) => {
-  const { check, add, remove } = packedApp(t, "yimsemin/_finalhwpx");
-  for (const file of sourceApps["yimsemin/_finalhwpx"].filter((name) => !name.startsWith("src/"))) {
+test("apps without a bundler follow the shared asset rules", (t) => {
+  const { files, probes, target, check, add, remove } = packedApp(t);
+  const expected = files.map((file) => target.mount + (file === "index.html" ? "" : file));
+  assert.deepEqual([...probes.keys()].sort(), expected.sort());
+  for (const file of ["icon.svg", "LICENSE", "src/added.js", "src/parts/added.css", "vendor/added/LICENSE"]) {
+    add(file);
+    assert(check().has(target.mount + file));
+  }
+  add("src/help.html");
+  add("src/parts/index.html");
+  assert(check().has(target.mount + "src/help") && check().has(target.mount + "src/parts/"));
+  for (const file of ["report.json", "notes.md", "app.js", "robots.txt", "src/robots.txt", "private.zip", "other.whl",
+    "docs/guide.md", "tests/app.js", "src/sample.pptx", "src/data.zip", "vendor/tool.exe"]) {
+    add(file);
+    assert.throws(check, /Unexpected static asset/, file);
+    remove(file);
+  }
+  for (const file of ["CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "src/styles.css", "src/app.js"]) {
+    remove(file);
+    assert.throws(check, /Missing static asset/, file);
+    add(file);
+  }
+  check();
+});
+test("runtime files are complete, unique, and limited to their folders", (t) => {
+  const { check, add, remove } = packedApp(t);
+  for (const file of ["runtime/engine.wasm", "runtime/stdlib.zip", "vendor/wheels/lib-1.0.whl"]) {
     remove(file);
     assert.throws(check, /Expected one static asset/, file);
     add(file);
   }
-  add("vendor/wheels/python_hwpx-8.0-py3-none-any.whl");
+  add("vendor/wheels/lib-2.0.whl");
   assert.throws(check, /found 2/);
-  remove("vendor/wheels/python_hwpx-8.0-py3-none-any.whl");
-  for (const file of ["runtime/tool.py", "vendor/tool.py", "runtime/other.zip", "src/lxml-6.1.whl", "vendor/lxml-6.1.whl"]) {
+  remove("vendor/wheels/lib-2.0.whl");
+  for (const file of ["runtime/tool.py", "vendor/tool.py", "runtime/other.zip", "src/lib-1.0.whl", "vendor/lib-1.0.whl"]) {
     add(file);
     assert.throws(check, /Unexpected static asset/, file);
     remove(file);
@@ -202,28 +203,17 @@ test("a repository-owned config adds Worker sources, files, and channel settings
 });
 
 test("a repository's own settings can start from the shared rules", () => {
-  const own = { ...targetFor("yimsemin/_finalpptx"), repository: "yimsemin/sample" };
-  for (const key of ["root", "folders", "required"]) delete own[key];
-  const listed = targetFor("yimsemin/_finalpptx");
-  const target = targetFor("yimsemin/sample", own);
-  assert.deepEqual([target.root, target.folders, target.required], [listed.root, listed.folders, listed.required]);
-  assert.deepEqual(targetFor("yimsemin/sample", { ...own, folders: ["src"] }).folders, ["src"]);
-  assert.throws(() => targetFor("yimsemin/sample", { ...own, preset: "unknown" }), /Unknown preset/);
-});
-
-test("PPTX rejects HWPX-only locations and types", (t) => {
-  const { check, add, remove } = packedApp(t, "yimsemin/_finalpptx");
-  for (const file of ["runtime/pyodide.mjs", "src/ops.py", "vendor/wheels/lxml-6.1.whl"]) {
-    add(file);
-    assert.throws(check, /Unexpected static asset/, file);
-    remove(file);
-  }
+  const { folders, ...own } = sourceApp;
+  assert.deepEqual(targetFor(own.repository, own).folders, ["src", "vendor"]);
+  assert(targetFor(own.repository, own).required.some((rule) => rule.test("CHANGELOG.md")));
+  assert.deepEqual(targetFor(own.repository, sourceApp).folders, folders);
+  assert.throws(() => targetFor(own.repository, { ...own, preset: "unknown" }), /Unknown preset/);
 });
 
 test("a build for another mount path is rejected", (t) => {
-  const { check, add } = packedApp(t, "yimsemin/_finalpptx");
+  const { check, add } = packedApp(t);
   add("index.html", '<link href="/assets/app.css"><script src="/assets/app.js"></script>');
-  assert.throws(check, /outside \/pptx\//);
+  assert.throws(check, /outside \/source\//);
 });
 
 test("a check waits for the new response and reports the last one on failure", async (t) => {
