@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { sharedFiles } from "../../../shared/files.mjs";
 
 const targets = Object.freeze({
   "yimsemin/subproject": "subproject",
@@ -21,7 +22,8 @@ export function channelFor({ GITHUB_EVENT_NAME: event, GITHUB_REF: ref }) {
 
 export function changesHomepage(paths) {
   return paths.some((file) => /^src\//.test(file) || /^scripts\/(?!prepare-develop-preview\.mjs$|.*\.test\.)/.test(file) ||
-    ["package.json", "package-lock.json", ".node-version", "wrangler.jsonc"].includes(file));
+    [...Object.values(sharedFiles), "shared/files.mjs", "shared/headers/headers.mjs",
+      "package.json", "package-lock.json", ".node-version", "wrangler.jsonc"].includes(file));
 }
 
 export function targetFor({ GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY, GITHUB_SHA }) {

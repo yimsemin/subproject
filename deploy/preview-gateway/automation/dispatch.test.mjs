@@ -39,7 +39,10 @@ test("docs and gateway-only state do not redeploy the homepage", () => {
   assert.equal(changesHomepage(["README.md", "src/data/projects.json"]), true);
   assert.equal(changesHomepage(["scripts/prepare-develop-preview.mjs"]), false);
   assert.equal(changesHomepage(["scripts/build.mjs"]), true);
-  assert.equal(changesHomepage(["scripts/worker.test.mjs"]), false);
+  for (const path of ["shared/preferences/preferences.js", "shared/preferences/preferences.css", "shared/language/language.js", "shared/files.mjs", "shared/headers/headers.mjs"]) {
+    assert.equal(changesHomepage([path]), true, path);
+  }
+  assert.equal(changesHomepage(["scripts/worker.test.mjs", "shared/preferences/preferences.test.mjs"]), false);
 });
 test("a static, scoped preview package passes", (t) => {
   assert.equal(verifyPackage(fixture(t), env), "finalpptx");

@@ -31,33 +31,12 @@ document.querySelectorAll("[data-project-list]").forEach(function (section) {
   apply("all");
 });
 
+// The logo is an image, so it follows the shared theme here instead of in CSS.
 (() => {
-  const picker = document.querySelector("[data-theme-preference]");
-  if (!picker) return;
   const logo = document.querySelector("[data-theme-logo]");
-  const key = "subproject.theme";
-  let storage = null;
-  let preference = null;
-  try {
-    storage = window.localStorage;
-    preference = storage.getItem(key);
-  } catch { /* The preference can still be changed for this page. */ }
-
-  const apply = (value) => {
-    const theme = value === "light" || value === "dark" ? value : "system";
-    if (theme === "system") delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = theme;
-    if (logo) logo.media = theme === "system" ? "(prefers-color-scheme: dark)" : theme === "dark" ? "all" : "not all";
-    picker.value = theme;
-  };
-
-  apply(preference);
-  picker.addEventListener("change", () => {
-    apply(picker.value);
-    try { storage?.setItem(key, picker.value); } catch { /* The applied theme remains visible. */ }
-  });
-  window.addEventListener("storage", (event) => {
-    if (storage && event.storageArea === storage && (event.key === key || event.key === null)) apply(event.newValue);
-  });
-  picker.hidden = false;
+  const theme = globalThis.subProjectTheme;
+  if (!logo || !theme) return;
+  const show = (scheme) => { logo.media = scheme === "dark" ? "all" : "not all"; };
+  show(theme.current());
+  theme.onChange(show);
 })();

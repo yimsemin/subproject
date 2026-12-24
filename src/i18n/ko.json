@@ -1,7 +1,10 @@
 {
   "htmlLang": "ko",
   "siteName": "subProject",
-  "metaTitle": "subProject · 업무용 도구와 AI 에이전트 자동화",
+  "ogLocale": "ko_KR",
+  "shareImage": "og-image.png",
+  "shareImageAlt": "subProject 업무용 도구와 AI 에이전트 자동화",
+  "metaTitle": "업무용 도구와 AI 에이전트 자동화 | subProject",
   "metaDescription": "RAT → CAT. 반복되고(Repetitive) 귀찮고(Annoying) 시간이 걸리는(Time-consuming) 업무를 처리하는 똑똑한 자동화 도구(Clever Automation Tools)를 모았습니다.",
   "skip": "본문으로 건너뛰기",
   "title": "필요해서 만든 작은 도구들",

@@ -1,12 +1,20 @@
 {
   "name": "subproject",
-  "version": "0.2.0",
+  "version": "0.5.0",
   "private": true,
   "description": "subproject.kr 홈페이지",
   "type": "module",
+  "exports": {
+    "./files": "./shared/files.mjs",
+    "./headers": "./shared/headers/headers.mjs",
+    "./language": "./shared/language/build.mjs",
+    "./page": "./shared/search/page.mjs",
+    "./share-image": "./shared/share-image/make.mjs"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs && node scripts/check.mjs && node --test scripts/serve.test.mjs && npm run build:workers && node --test scripts/worker.test.mjs scripts/launcher.test.mjs scripts/preferences.test.mjs deploy/preview-gateway/worker.test.mjs deploy/preview-gateway/automation/dispatch.test.mjs deploy/preview-gateway/automation/publish-homepage.test.mjs",
+    "check": "node scripts/build.mjs && node scripts/check.mjs && node --test scripts/serve.test.mjs && npm run build:workers && node --test scripts/worker.test.mjs scripts/launcher.test.mjs shared/files.test.mjs shared/language/language.test.mjs shared/preferences/preferences.test.mjs shared/headers/headers.test.mjs shared/search/page.test.mjs .github/actions/static-worker-release/release.test.mjs deploy/preview-gateway/worker.test.mjs deploy/preview-gateway/automation/dispatch.test.mjs deploy/preview-gateway/automation/publish-homepage.test.mjs",
+    "check:apps": "node scripts/check-apps.mjs",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs --watch",
     "build:workers": "node scripts/build.mjs --workers"
   }

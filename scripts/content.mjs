@@ -1,8 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-import { SITE_LANGUAGES as LANGS } from "../src/static/_shared/preferences/v1.js";
-
-export { LANGS };
+export const LANGS = ["ko", "en"];
 export const CATEGORIES = ["work", "custom", "hobby", "utility"];
 export const STATUSES = ["available", "building", "archived"];
 export const VISIBILITIES = ["public", "private"];
@@ -73,11 +71,6 @@ export function validate({ site, projects, messages }) {
         URL.parse(project.url ?? "")?.origin !== site.origin ||
         !/^https:\/\/[^?#]+\/$/.test(project.url))) {
       fail(`${where}: linkLanguages는 같은 출처의 '/'로 끝나는 공개 주소가 지원하는 기본 언어 외 목록입니다`);
-    }
-    const url = URL.parse(project.url ?? "");
-    if (project.linkLangQuery !== undefined && (project.linkLangQuery !== true ||
-        project.linkLanguages !== undefined || url?.origin !== site.origin || url.pathname.startsWith("/tools/"))) {
-      fail(`${where}: linkLangQuery는 '/en/' 주소가 아직 없는 /tools/ 밖의 같은 출처 프로젝트에만 씁니다`);
     }
     if (project.repo && project.visibility !== "public") fail(`${where}: 비공개 프로젝트에 repo 링크를 둘 수 없습니다`);
   }

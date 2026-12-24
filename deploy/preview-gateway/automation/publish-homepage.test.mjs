@@ -63,15 +63,15 @@ test("release checks every same-site project link once, and nothing else", () =>
 test("homepage deployment probes use exact packaged pages, favicon, and shared scripts", () => {
   const inputs = homepageProbeInputs((name) => Buffer.from(name));
   const assets = [
-    "/style.css", "/filter.js", "/favicon.png",
+    "/style.css", "/filter.js", "/favicon.png", "/og-image.png", "/og-image-en.png",
     "/_shared/launcher/v2.css", "/_shared/launcher/v2.js", "/_shared/launcher/embed-v2.js",
-    "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
+    "/subproject/language.js", "/subproject/preferences.js", "/subproject/preferences.css",
   ];
   assert.deepEqual([...inputs.keys()], ["/", "/en/", ...assets]);
   assert.equal(inputs.get("/").toString(), "index.html");
   assert.equal(inputs.get("/en/").toString(), "en/index.html");
   for (const asset of assets) assert.equal(inputs.get(asset).toString(), asset.slice(1));
   assert.throws(() => homepageProbeInputs((name) => {
-    if (name === "_shared/preferences/v1.js") throw Error("missing preferences");
-  }), /missing preferences/);
+    if (name === "subproject/language.js") throw Error("missing language");
+  }), /missing language/);
 });

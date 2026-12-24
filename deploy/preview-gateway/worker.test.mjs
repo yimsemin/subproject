@@ -9,7 +9,7 @@ const request = (path, init) => new Request(root + path, init);
 
 test("home and shared assets use only the homepage develop preview", async () => {
   for (const path of ["/", "/en/", "/?lang=en", "/style.css", "/_shared/launcher/v2.js",
-    "/_shared/preferences/v1.js", "/_shared/preferences/portal.js"]) {
+    "/og-image.png", "/og-image-en.png", "/subproject/language.js", "/subproject/preferences.js", "/subproject/preferences.css"]) {
     const page = await routePreview(request(path), (url) => {
       assert.equal(url.href, "https://develop-grim-subproject.subproject.workers.dev" + path);
       return new Response("homepage preview");

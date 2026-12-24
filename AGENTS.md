@@ -4,9 +4,11 @@
 
 요청에 “subproject 참고해” 또는 “subproject 기준으로”가 있으면, 홈페이지 저장소에서 모든 작업을 하라는 뜻이 아니라 다음 순서로 담당 저장소와 문서를 찾으라는 뜻이다.
 
+**`/tools/` 도구는 `subproject-tools`부터 본다.** 공개 주소가 `subproject.kr/tools/<slug>/`이면 코드 저장소가 따로 있어도 [`subproject-tools`](https://github.com/yimsemin/subproject-tools)의 작업 지침과 [공통 기준](https://github.com/yimsemin/subproject-tools/blob/main/docs/tool-standard.md)을 먼저 따른다. 화면·설정·`llms.txt`·검색 같은 공통 속성, 공용 구성요소, 등록과 배포 절차를 그곳에서 안내한다. 이 저장소의 문서는 그곳에서 링크한 것만 본다. 그 밖의 도구는 아래 순서를 따른다.
+
 1. **새 도구**: [저장소·주소·배포 기준](docs/tool-placement.md)으로 공개 주소, 코드 저장소, 운영 Worker를 각각 결정한다. 결정하기 전에는 저장소를 만들거나 홈페이지 목록에 먼저 등록하지 않는다.
 2. **기존 도구**: [운영 지도](docs/cloudflare-cutover.md#현재-운영-지도)로 담당 저장소·Worker를 찾고, 해당 저장소의 작업 지침과 도구 README를 따른다. 홈페이지 목록과 공용 홈 버튼만 이 저장소에서 수정한다.
-3. **배포·주소·공용 자산**: [운영과 복구](docs/cloudflare-cutover.md#배포와-복구), [공용 홈 버튼](docs/shared-launcher.md)을 따른다. “참고” 자체를 운영 배포, DNS 변경 또는 이전 주소 종료의 승인으로 해석하지 않는다.
+3. **배포·주소·공용 자산**: [앱 공통 기준](docs/app-standard.md), [운영과 복구](docs/cloudflare-cutover.md#배포와-복구), [언어 주소와 화면 문구](docs/shared-language.md), [공용 홈 버튼](docs/shared-launcher.md)을 따른다. “참고” 자체를 운영 배포, DNS 변경 또는 이전 주소 종료의 승인으로 해석하지 않는다.
 
 ## 프로젝트
 
@@ -29,7 +31,7 @@
 - 아이콘은 `scripts/icons.mjs`의 인라인 SVG만 쓴다. 출처와 라이선스는 그 파일 주석에 적고, 새 아이콘을 추가할 때도 같은 곳에 적는다.
 - 브랜드 표기는 `subProject`로 통일하고, 한글이 필요한 경우 `서브프로젝트`로 붙여 쓴다. 기본 색상은 `#0CCCCC`이며, 제공받은 밝은·어두운 배경용 로고와 파비콘을 사용한다.
 - 홈은 `/`가 한국어, `/en/`이 영어이며 둘 다 정적 자산이다. Pages 호환 빌드와 Workers 빌드가 같은 화면을 만든다. 예전 `/?lang=en` 링크는 Worker가 다른 쿼리를 보존해 `/en/`으로 임시 리디렉션한다(`scripts/build.mjs`, `src/worker.mjs`).
-- 프로젝트 이름은 한국어 이름과 영어 이름이 다를 때만 `nameEn`을 쓴다. 같은 출처의 공개 프로젝트가 `/en/` 주소를 제공하면 `linkLanguages`에 언어를 적는다. 영어 목록의 링크는 그 주소로 직접 연결한다. `linkLangQuery: true`(`?lang=en`)는 `/en/` 주소가 아직 없는 `/tools/` 밖 프로젝트에만 임시로 쓰며 새로 늘리지 않는다. [공통 설정](docs/shared-launcher.md#공통-언어테마-설정)을 따른다.
+- 프로젝트 이름은 한국어 이름과 영어 이름이 다를 때만 `nameEn`을 쓴다. 같은 출처의 공개 프로젝트가 `/en/` 주소를 제공하면 `linkLanguages`에 언어를 적는다. 영어 목록의 링크는 그 주소로 직접 연결한다. [공통 설정](docs/shared-launcher.md#공통-언어테마-설정)을 따른다.
 - `src/static/`은 정적 배포 자산으로 복사된다. 외부 폰트·CDN 없이 로컬 자산만 쓴다. [공용 홈 버튼](docs/shared-launcher.md)의 변경과 배포는 이 저장소에서 관리한다.
 - 회사·고객 이름, 내부 주소, 개인 연락처는 소개 문구에 넣지 않는다. 이메일은 `src/data/site.json`의 `email`을 채우면 소개 구역에 나타난다.
 
@@ -45,8 +47,9 @@
 
 - 운영 반영 전에 검증하는 브랜치로 `develop`을 유지한다. 작업 브랜치는 최신 `develop`에서 만들고 `develop`에 squash 병합한다.
 - 프로덕션은 `develop` → `main` PR을 merge commit으로 병합해 갱신한다. `develop`을 거치지 않은 변경이 `main`에 생긴 경우에만 `main` → `develop` PR을 만든다.
-- 버전으로 배포본을 식별한다. 사용자에게 영향이 있는 변경은 [CHANGELOG.md](CHANGELOG.md)의 `[Unreleased]`에 적는다.
-- 버전 릴리스는 별도로 요청받았을 때 진행한다. `package.json`의 버전과 변경 이력을 갱신한 뒤 `npm run check`를 실행한다. 검사를 통과하면 발행할 커밋에 annotated 태그 `vX.Y.Z`를 달아 GitHub Release를 발행한다.
+- 버전은 앱과 도구가 함께 쓰는 공용 요소(`shared/`, `.github/actions/static-worker-release/`, `src/static/_shared/`)에 붙인다. 홈페이지 화면과 프로젝트 목록의 변경은 버전과 변경 이력 없이 배포한다.
+- 공용 요소가 바뀌면 같은 PR에서 [CHANGELOG.md](CHANGELOG.md)의 `[Unreleased]`에 바뀐 점과 앱에서 할 일을 적는다. 앱이 새 버전으로 갱신해야 할 때 릴리스를 제안하고, 요청받으면 진행한다. 새 기능이 있거나 앱의 설정·코드를 고쳐야 하면 minor, 앱을 고치지 않고 갱신만 하면 되면 patch를 올린다.
+- 릴리스할 때는 `package.json`의 버전과 변경 이력을 갱신하고 `npm run check`를 실행한다. `develop` → `main` 병합 커밋의 배포를 확인한 뒤 annotated 태그 `vX.Y.Z`를 달고 같은 이름으로 GitHub Release를 발행한다. 앱은 이 태그로 공용 코드를 설치하므로 발행한 태그는 옮기지 않는다.
 
 커밋·PR 제목은 영어를 권장한다.
 

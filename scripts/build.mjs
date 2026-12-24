@@ -2,6 +2,8 @@ import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { CATEGORIES, LANGS, loadContent } from "./content.mjs";
 import { icons } from "./icons.mjs";
 import { buildLauncherData } from "./launcher-data.mjs";
+import { copySharedFiles } from "../shared/files.mjs";
+import { headersFile } from "../shared/headers/headers.mjs";
 
 const { site, projects, messages } = await loadContent();
 
@@ -25,7 +27,9 @@ const sharedHead = `  <meta charset="utf-8">
   <meta name="theme-color" content="#0CCCCC">
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/favicon.png">
-  <link rel="stylesheet" href="/style.css">`;
+  <link rel="stylesheet" href="/subproject/preferences.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/subproject/preferences.js" data-theme></script>`;
 
 const isTool = (project) => {
   if (!project.url) return false;
@@ -56,8 +60,6 @@ function projectRow(project, lang, t) {
   if (project.url) {
     let href = project.url;
     if (project.linkLanguages?.includes(lang)) href = new URL(`${lang}/`, href).href;
-    // Transitional, for apps outside /tools/ that have no /en/ address yet (docs/roadmap.md).
-    else if (project.linkLangQuery && lang !== "ko") href = `${href}?lang=${lang}`;
     links.push(iconLink(href, t.open, "web"));
   }
   if (project.repo) links.push(iconLink(project.repo, t.repo, "github"));
@@ -76,7 +78,7 @@ function page(lang) {
   const languageLinks = LANGS.filter((choice) => choice !== lang).map((choice) => {
     const label = LANGS.length === 2 ? t.langSwitchText : autonym(choice);
     const accessibleLabel = LANGS.length === 2 ? t.langSwitchLabel : label;
-    return `        <a class="lang" href="${base(choice)}" hreflang="${choice}" lang="${choice}" aria-label="${esc(accessibleLabel)}" data-site-language="${choice}">${esc(label)}</a>`;
+    return `        <a class="lang" href="${base(choice)}" hreflang="${choice}" lang="${choice}" aria-label="${esc(accessibleLabel)}" data-sp-language-link="${choice}">${esc(label)}</a>`;
   }).join("\n");
   const filterLabel = (label, count) => esc(fill(t.filterCount, { label, count }));
   const filters = [
@@ -91,6 +93,7 @@ function page(lang) {
   return `<!doctype html>
 <html lang="${t.htmlLang}">
 <head>
+  <script src="/subproject/language.js" data-languages="${LANGS.join(" ")}"></script>
 ${sharedHead}
   <title>${esc(t.metaTitle)}</title>
   <meta name="description" content="${esc(t.metaDescription)}">
@@ -98,16 +101,17 @@ ${sharedHead}
 ${LANGS.map((l) => `  <link rel="alternate" hreflang="${l}" href="${canonical(l)}">`).join("\n")}
   <link rel="alternate" hreflang="x-default" href="${canonical("ko")}">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="${t.ogLocale}">
   <meta property="og:site_name" content="${esc(t.siteName)}">
   <meta property="og:title" content="${esc(t.metaTitle)}">
   <meta property="og:description" content="${esc(t.metaDescription)}">
   <meta property="og:url" content="${canonical(lang)}">
-  <meta property="og:image" content="${site.origin}/og.png">
+  <meta property="og:image" content="${site.origin}/${t.shareImage}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="${esc(t.siteName)}">
+  <meta property="og:image:alt" content="${esc(t.shareImageAlt)}">
+  <meta name="twitter:card" content="summary_large_image">
   <script src="/filter.js" defer></script>
-  <script type="module" src="/_shared/preferences/portal.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">${esc(t.skip)}</a>
@@ -116,12 +120,12 @@ ${iconSprite}
     <header class="site-header">
       <a class="brand" href="${base(lang)}"><picture><source data-theme-logo media="(prefers-color-scheme: dark)" srcset="/logo-dark.png"><img src="/logo-light.png" width="612" height="344" alt="${esc(t.siteName)}"></picture></a>
       <div class="header-settings">
-${languageLinks}
-        <select class="theme" aria-label="${esc(t.theme.label)}" data-theme-preference hidden>
+        <div class="sp-tool-preferences"><select aria-label="${esc(t.theme.label)}" data-sp-tool-theme hidden>
           <option value="system">${esc(t.theme.system)}</option>
           <option value="light">${esc(t.theme.light)}</option>
           <option value="dark">${esc(t.theme.dark)}</option>
-        </select>
+        </select></div>
+${languageLinks}
       </div>
     </header>
 
@@ -211,13 +215,13 @@ ${blocks.join("\n")}
 `;
 }
 
+// The home page and every published app outside /tools/ (subproject-tools writes /tools/sitemap.xml).
 function sitemap() {
-  const urls = LANGS.map(
-    (lang) => `  <url>
-    <loc>${canonical(lang)}</loc>
-${LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${canonical(l)}"/>`).join("\n")}
-  </url>`,
-  );
+  const apps = listed.filter((p) => p.status === "available" && p.url?.startsWith(`${site.origin}/`) && !p.url.startsWith(`${site.origin}/tools/`))
+    .map((p) => ["ko", ...(p.linkLanguages ?? [])].map((lang) => [lang, lang === "ko" ? p.url : `${p.url}${lang}/`]));
+  const urls = [LANGS.map((lang) => [lang, canonical(lang)]), ...apps].flatMap((pages) => pages.map(([, address]) => `  <url>
+    <loc>${address}</loc>
+${pages.length === 1 ? "" : pages.map(([lang, href]) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>\n`).join("")}  </url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.join("\n")}
@@ -228,6 +232,8 @@ ${urls.join("\n")}
 const output = workers ? "dist-worker/assets" : "dist";
 await rm(workers ? "dist-worker" : "dist", { recursive: true, force: true });
 await cp("src/static", output, { recursive: true });
+copySharedFiles(output);
+await writeFile(`${output}/_headers`, headersFile("/", { headers: { "Cache-Control": "public, max-age=0, must-revalidate" } }));
 await buildLauncherData(output, projects);
 for (const lang of LANGS) {
   const dir = lang === "ko" ? output : `${output}/${lang}`;
@@ -248,15 +254,6 @@ Diffbot omgili Webzio-Extended Timpibot ImagesiftBot img2dataset LAIONDownloader
 await writeFile(`${output}/robots.txt`, [
   "User-agent: *",
   "Allow: /",
-  "Disallow: /estipdf/",
-  "",
-  "User-agent: ChatGPT-User",
-  "User-agent: Claude-User",
-  "User-agent: Perplexity-User",
-  "User-agent: Meta-ExternalFetcher",
-  "Allow: /",
-  "Disallow: /estipdf/",
-  "Allow: /estipdf/ai-guide.md$",
   "",
   ...trainingAgents.map((agent) => `User-agent: ${agent}`),
   "Allow: /$",

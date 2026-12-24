@@ -4,7 +4,7 @@
 
 | 공개 경로 | 소스 저장소 | 운영 Worker |
 | --- | --- | --- |
-| `/`, `/en/`, `/_shared/*` | `subproject` | `subproject` |
+| `/`, `/en/`, `/_shared/*`, `/subproject/*` | `subproject` | `subproject` |
 | 등록된 `/tools/<slug>/` (TrackTXT 제외) | `subproject-tools`의 `README.md` | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
 | `/blockplan/` | `blockplan` | `blockplan` |
@@ -52,6 +52,8 @@
 
 - 각 저장소는 `scripts/release.config.mjs`를 두고 `select`, `package`, `publish` 단계에 `config`로 전달합니다. 항목은 도구의 주석을 따릅니다. `blockplan`의 설정만 아직 공용 배포 도구의 앱 목록에 있습니다.
 - 저장소의 워크플로는 `yimsemin/subproject/.github/actions/static-worker-release@main`을 지정해 항상 최신 도구를 씁니다. `main`에 병합한 도구 변경은 다음 배포부터 모든 저장소에 적용되므로, 병합하기 전에 각 앱의 빌드로 확인합니다.
+- 패키지를 만들 때 [앱 공통 기준](app-standard.md)의 공용 코드 버전, 보안 헤더, 언어 화면, 검색 정보를 검사합니다. `blockplan`에는 아직 적용하지 않습니다.
+- Wrangler 버전은 액션이 정합니다. 워크플로는 배포 자격 증명이 없는 단계에서 `mode: wrangler`를 먼저 실행합니다. 다른 배포 스크립트를 쓰는 저장소는 `mode: shared`로 공용 코드 버전만 확인합니다.
 - 게시할 때 패키지의 모든 파일을 원본과 대조합니다. 하나라도 다르면 정식판으로 전환하지 않습니다.
 - 앱을 바꾼 `main` 푸시의 검사가 실패한 뒤 테스트만 고쳐 다시 푸시하면 자동 배포 대상에서 빠집니다. 이때는 `main`에서 CI를 수동 실행합니다.
 
@@ -99,7 +101,7 @@ FinalPPTX와 FinalHWPX처럼 소스 파일을 그대로 배포하는 앱에는 �
 | 대상 | 허용 범위 |
 | --- | --- |
 | AI 학습용 로봇 | 홈(`/`, `/en/`, 예전 링크 `/?lang=…`), `/tools/` 아래, `robots.txt`와 `sitemap.xml` |
-| 검색 로봇, 사용자 요청으로 읽는 로봇 | `/estipdf/`를 뺀 전체. 사용자 요청 로봇 중 ChatGPT-User·Claude-User·Perplexity-User·Meta-ExternalFetcher는 `/estipdf/ai-guide.md`도 허용 |
+| 검색 로봇, 사용자 요청으로 읽는 로봇 | 전체 |
 
 학습용 로봇 목록은 각 업체의 공식 크롤러 문서와 [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt)로 확인합니다. 검색용·사용자 요청용 로봇은 넣지 않습니다. `__usage_ai-training`은 로봇 이름이 아니라 학습 이용 의사를 밝히는 [공용 토큰](https://developers.google.com/search/blog/2026/10/ai-training-control)입니다.
 

@@ -6,7 +6,10 @@
   --line: #d8d8d2;
   --accent: #0CCCCC;
   --link-hover: #006b6b;
-  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+  --sp-pref-fg: var(--ink);
+  --sp-pref-border: var(--line);
+  --sp-pref-bg: var(--bg);
+  --sp-pref-accent: var(--link-hover);
 }
 
 :root[data-theme="light"] { color-scheme: light; }
@@ -43,7 +46,7 @@ body {
   min-height: 100vh;
   color: var(--ink);
   background: var(--bg);
-  font-family: var(--font);
+  font-family: var(--sp-font-sans);
   font-synthesis: none;
   line-height: 1.6;
   word-break: keep-all;
@@ -63,8 +66,7 @@ a { color: inherit; }
 .about-email a:hover { color: var(--link-hover); }
 
 a:focus-visible,
-button:focus-visible,
-.theme:focus-visible {
+button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -117,29 +119,12 @@ button:focus-visible,
   transform: translate(-50%, -50%);
 }
 
-:root[data-theme="dark"] .brand img { width: 122.5%; }
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .brand img { width: 122.5%; }
-}
-
 .header-settings {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
   gap: 2px 12px;
-}
-
-.theme {
-  min-height: 44px;
-  max-width: 100%;
-  padding: 0 6px;
-  font: inherit;
-  color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
 }
 
 .site-header .lang { display: inline-flex; align-items: center; min-height: 44px; }

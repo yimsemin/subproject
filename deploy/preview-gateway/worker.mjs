@@ -18,11 +18,11 @@ function mountFor(pathname) {
 }
 const rootFiles = new Set([
   "/", "/en/", "/404.html", "/favicon.png", "/style.css", "/filter.js", "/hero.webp",
-  "/cat-and-mouse.webp", "/logo-dark.png", "/logo-light.png", "/og.png", "/profile.jpg",
+  "/cat-and-mouse.webp", "/logo-dark.png", "/logo-light.png", "/og.png", "/og-image.png", "/og-image-en.png", "/profile.jpg",
   "/_shared/launcher/embed-v2.js", "/_shared/launcher/tools-v1.json",
   "/_shared/launcher/v1.css", "/_shared/launcher/v1.js",
   "/_shared/launcher/v2.css", "/_shared/launcher/v2.js",
-  "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
+  "/subproject/language.js", "/subproject/preferences.js", "/subproject/preferences.css",
 ]);
 const englishAliases = new Set(["/en", "/en/index", "/en/index.html"]);
 const trackApi = "/tools/tracktxt/api/resolve";

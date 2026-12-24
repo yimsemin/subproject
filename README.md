@@ -48,7 +48,7 @@ npm run check   # 빌드 및 검사, 테스트
 
 ```sh
 npm run build:workers
-npm exec --yes --package wrangler@4.170.0 -- wrangler dev --local --ip 127.0.0.1 --port 8787
+npm exec --yes --package wrangler@4.171.0 -- wrangler dev --local --ip 127.0.0.1 --port 8787
 ```
 
 다른 터미널에서 `node scripts/check-workers-preview.mjs http://127.0.0.1:8787`을 실행합니다. 운영 응답을 확인할 때는 운영 배포와 같은 커밋의 Workers 빌드를 사용하고 검사 주소를 `https://subproject.kr/`로 지정합니다. 운영 `robots.txt`는 Cloudflare의 관리 규칙을 제외한 사이트 규칙을 비교합니다.
