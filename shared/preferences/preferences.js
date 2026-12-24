@@ -57,6 +57,7 @@
   if ("theme" in script.dataset) globalThis.subProjectTheme = mountTheme();
 
   // 모든 .sp-tool-preferences에서 테마·언어 선택 상자를 아이콘 컨트롤로 바꿔 보여 준다.
+  // 컨트롤은 <sp-preference>의 Shadow DOM에 그려 앱의 button·div 규칙이 닿지 않는다. 앱은 --sp-pref-* 색만 정한다.
   // 선택 상자는 데이터 창구로 남는다: 컨트롤이 값을 넣고 change를 보내므로 앱 코드는 그대로이고,
   // 스크립트가 실패하면 선택 상자가 그대로 보인다. 라벨은 앱이 번역한 선택 상자의 문구를 읽는다.
   // 아이콘: Lucide (ISC License, Copyright (c) Lucide Icons and Contributors)
@@ -96,6 +97,50 @@
     new MutationObserver(render).observe(select, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] });
   };
   const labelOf = (select) => select.getAttribute("aria-label") ?? "";
+  // 높이는 --size 하나로 정하고 테마 묶음 안의 버튼은 남는 높이를 채운다.
+  const styles = `
+    :host { display: block; flex: none; --size: 44px; --fg: var(--sp-pref-fg, var(--text, CanvasText));
+      --edge: var(--sp-pref-border, var(--panel-border, var(--border, var(--line, ButtonBorder))));
+      --bg: var(--sp-pref-bg, var(--panel-control, var(--control, var(--input-bg, var(--surface, Canvas)))));
+      --accent-color: var(--sp-pref-accent, var(--accent, Highlight)); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    .theme, .language-button, .menu { border: 1px solid var(--edge); background: var(--bg); color: var(--fg); }
+    button { display: grid; place-items: center; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .theme { display: flex; gap: 2px; block-size: var(--size); padding: 3px; border-radius: 10px; }
+    .theme button { inline-size: 36px; border-radius: 7px; color: color-mix(in srgb, var(--fg) 62%, transparent); }
+    .theme button:not([aria-pressed="true"]):hover { color: var(--fg); }
+    .theme button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent-color) 16%, transparent); color: var(--accent-color); }
+    .language { position: relative; }
+    .language-button { inline-size: var(--size); block-size: var(--size); border-radius: 10px; }
+    svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: 20; min-inline-size: 150px;
+      padding: 4px; border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 16%); }
+    .menu[hidden] { display: none; }
+    .menu button { display: flex; align-items: center; justify-content: space-between; gap: 16px; inline-size: 100%;
+      min-block-size: var(--size); padding: 0 12px; border-radius: 8px; font-weight: 500; text-align: start; }
+    .menu button:hover, .menu button:focus-visible { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+    .menu button[aria-checked="false"] svg { visibility: hidden; }
+    .menu button[aria-checked="true"] { color: var(--accent-color); }
+    button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+  `;
+  let sheet;
+  // 선택 상자 뒤에 격리 영역을 만들고 컨트롤을 넣는다.
+  const isolate = (select, control) => {
+    if (!sheet) {
+      sheet = new CSSStyleSheet();
+      sheet.replaceSync(styles);
+    }
+    const host = make("sp-preference");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.adoptedStyleSheets = [sheet];
+    shadow.append(control);
+    // 바깥에서는 누른 버튼이 보이지 않으므로, 버튼을 누르는 키가 앱 단축키까지 가지 않게 한다.
+    shadow.addEventListener("keydown", (event) => {
+      if (event.key === " " || event.key === "Enter") event.stopPropagation();
+    });
+    select.after(host);
+    return host;
+  };
   // 선택 상자를 숨기고 컨트롤을 그린 뒤 값 변경을 따라가게 한다.
   const attach = (select, render) => {
     select.hidden = true;
@@ -110,14 +155,14 @@
   };
 
   function mountThemeControl(select) {
-    const group = make("div", { class: "sp-pref-theme", role: "group" });
+    const group = make("div", { class: "theme", role: "group" });
     const controls = [...select.options].map(({ value }) => {
       const button = make("button", { type: "button" }, icon(value));
       button.addEventListener("click", () => choose(select, value));
       return { value, button };
     });
     group.append(...controls.map(({ button }) => button));
-    select.after(group);
+    isolate(select, group);
     function render() {
       group.setAttribute("aria-label", labelOf(select));
       for (const { value, button } of controls) {
@@ -131,11 +176,11 @@
   }
 
   function mountLanguageControl(select) {
-    const wrap = make("div", { class: "sp-pref-language" });
-    const trigger = make("button", { type: "button", class: "sp-pref-language-button", "aria-haspopup": "menu", "aria-expanded": "false" }, icon("language"));
-    const menu = make("div", { class: "sp-pref-menu", role: "menu", hidden: "" });
+    const wrap = make("div", { class: "language" });
+    const trigger = make("button", { type: "button", class: "language-button", "aria-haspopup": "menu", "aria-expanded": "false" }, icon("language"));
+    const menu = make("div", { class: "menu", role: "menu", hidden: "" });
     wrap.append(trigger, menu);
-    select.after(wrap);
+    isolate(select, wrap);
     const items = () => [...menu.querySelectorAll("button")];
     function close(refocus) {
       if (menu.hidden) return;
@@ -164,7 +209,7 @@
     trigger.addEventListener("click", () => (menu.hidden ? open() : close(false)));
     menu.addEventListener("keydown", (event) => {
       const list = items();
-      const at = list.indexOf(document.activeElement);
+      const at = list.indexOf(wrap.getRootNode().activeElement);
       const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
       if (step) list[(at + step + list.length) % list.length].focus();
       else if (event.key === "Home") list[0].focus();
@@ -179,7 +224,7 @@
     });
     const outside = (event) => {
       if (!wrap.isConnected) document.removeEventListener("pointerdown", outside);
-      else if (!wrap.contains(event.target)) close(false);
+      else if (!event.composedPath().includes(wrap)) close(false);
     };
     document.addEventListener("pointerdown", outside);
     attach(select, render);
