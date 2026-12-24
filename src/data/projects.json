@@ -102,7 +102,7 @@
   {
     "id": "qr",
     "name": "QR 코드 만들기",
-    "nameEn": "QR Code Generator",
+    "nameEn": "QR Code Maker",
     "category": "utility",
     "status": "available",
     "visibility": "private",
@@ -117,7 +117,7 @@
   {
     "id": "scanlook",
     "name": "스캔 느낌 PDF",
-    "nameEn": "Scanlook",
+    "nameEn": "Scan-look PDF",
     "category": "work",
     "status": "available",
     "visibility": "private",
@@ -132,7 +132,7 @@
   {
     "id": "hwp-hwpx",
     "name": "HWP·HWPX 변환",
-    "nameEn": "HWP / HWPX Converter",
+    "nameEn": "HWP · HWPX Converter",
     "category": "work",
     "status": "available",
     "visibility": "private",
@@ -201,8 +201,9 @@
     "name": "imweb-editor-kit",
     "category": "work",
     "status": "available",
-    "visibility": "private",
+    "visibility": "public",
     "listed": true,
+    "repo": "https://github.com/yimsemin/imweb-editor-kit",
     "summary": {
       "ko": "AI 에이전트가 아임웹 디자인 모드에서 홈페이지를 수정할 때 드는 탐색과 토큰을 줄이는 비공식 도구",
       "en": "An unofficial toolkit that cuts the exploration and tokens an AI agent spends editing a site in Imweb's design mode"
@@ -213,8 +214,9 @@
     "name": "patent-management",
     "category": "work",
     "status": "available",
-    "visibility": "private",
+    "visibility": "public",
     "listed": true,
+    "repo": "https://github.com/yimsemin/patent-management",
     "summary": {
       "ko": "특허로와 KIPRIS로 국내 특허 목록과 공식 문서를 정리하도록 AI 에이전트를 돕는 스킬 모음",
       "en": "Agent skills that organize Korean patent lists and official documents using Patent Go and KIPRIS"
@@ -222,7 +224,7 @@
   },
   {
     "id": "chatgpt-conversation-maintenance",
-    "name": "ChatGPT 대화 유지관리",
+    "name": "ChatGPT 대화 정리",
     "nameEn": "ChatGPT Conversation Maintenance",
     "category": "utility",
     "status": "available",
@@ -239,8 +241,9 @@
     "name": "ysm-skills",
     "category": "utility",
     "status": "available",
-    "visibility": "private",
+    "visibility": "public",
     "listed": true,
+    "repo": "https://github.com/yimsemin/ysm-skills",
     "summary": {
       "ko": "여러 컴퓨터와 새 프로젝트의 에이전트 작업환경을 같은 기준으로 세팅하는 스킬·베이스라인 모음",
       "en": "Skills and a baseline that set up the same agent environment across computers and new projects"
@@ -307,17 +310,18 @@
     "listed": true,
     "repo": "https://github.com/yimsemin/gitbook-library-cleaner",
     "summary": {
-      "ko": "GitBook 라이브러리의 미사용 이미지 후보를 찾아 개수와 용량을 보여 주는 도구",
-      "en": "Finds likely unused images in a GitBook library and shows their count and size"
+      "ko": "GitBook 라이브러리의 미사용 이미지를 찾아 승인한 파일만 삭제하는 AI 에이전트 스킬",
+      "en": "An AI agent skill that finds unused images in a GitBook library and deletes only the files you approve"
     }
   },
   {
     "id": "kakaotalk-archive",
     "name": "KakaoTalk Archive",
     "category": "utility",
-    "status": "building",
-    "visibility": "private",
+    "status": "available",
+    "visibility": "public",
     "listed": true,
+    "repo": "https://github.com/yimsemin/kakaotalk-archive",
     "summary": {
       "ko": "Windows 카카오톡 대화를 방별로 백업하고 첨부파일·미디어까지 검증하는 비공식 도구",
       "en": "An unofficial Windows tool that backs up KakaoTalk chats by room, with attachments and media, and verifies the backup"
