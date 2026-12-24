@@ -18,10 +18,10 @@
 
 ### 1. 공용 코드 설치
 
-`main`에 병합된 커밋을 지정합니다. 갱신할 때도 같은 명령에 새 커밋을 적습니다.
+[릴리스](https://github.com/yimsemin/subproject/releases)한 버전의 태그를 지정합니다. 갱신할 때는 [변경 이력](../CHANGELOG.md)에서 앱에서 할 일을 확인하고 같은 명령에 새 태그를 적습니다.
 
 ```sh
-npm install -D https://codeload.github.com/yimsemin/subproject/tar.gz/<커밋 전체 해시>
+npm install -D https://codeload.github.com/yimsemin/subproject/tar.gz/v0.3.0
 ```
 
 ### 2. 빌드 마지막에 언어 화면 만들기
@@ -100,4 +100,4 @@ language?.onChange((lang) => {
 
 ## 기준을 바꿀 때
 
-공용 코드는 [`shared/language/`](../shared/language/build.mjs)에 있습니다. `npm run check`로 검사하고 병합한 뒤, 이 기준을 쓰는 앱에서 설치 커밋을 올려 확인합니다. 배포 도구의 검사는 `main` 병합 직후 모든 앱에 적용되므로 먼저 각 앱의 빌드로 확인합니다.
+공용 코드는 [`shared/language/`](../shared/language/build.mjs)에 있습니다. `npm run check`로 검사하고 [버전 규칙](../AGENTS.md#브랜치-운영)에 따라 릴리스한 뒤, 이 기준을 쓰는 앱을 새 버전으로 갱신해 확인합니다. 배포 도구의 검사는 `main` 병합 직후 모든 앱에 적용되므로 먼저 각 앱의 빌드로 확인합니다.

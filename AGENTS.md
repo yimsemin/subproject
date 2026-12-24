@@ -47,8 +47,9 @@
 
 - 운영 반영 전에 검증하는 브랜치로 `develop`을 유지한다. 작업 브랜치는 최신 `develop`에서 만들고 `develop`에 squash 병합한다.
 - 프로덕션은 `develop` → `main` PR을 merge commit으로 병합해 갱신한다. `develop`을 거치지 않은 변경이 `main`에 생긴 경우에만 `main` → `develop` PR을 만든다.
-- 버전으로 배포본을 식별한다. 사용자에게 영향이 있는 변경은 [CHANGELOG.md](CHANGELOG.md)의 `[Unreleased]`에 적는다.
-- 버전 릴리스는 별도로 요청받았을 때 진행한다. `package.json`의 버전과 변경 이력을 갱신한 뒤 `npm run check`를 실행한다. 검사를 통과하면 발행할 커밋에 annotated 태그 `vX.Y.Z`를 달아 GitHub Release를 발행한다.
+- 버전은 앱과 도구가 함께 쓰는 공용 요소(`shared/`, `.github/actions/static-worker-release/`, `src/static/_shared/`)에 붙인다. 홈페이지 화면과 프로젝트 목록의 변경은 버전과 변경 이력 없이 배포한다.
+- 공용 요소가 바뀌면 같은 PR에서 [CHANGELOG.md](CHANGELOG.md)의 `[Unreleased]`에 바뀐 점과 앱에서 할 일을 적는다. 앱이 새 버전으로 갱신해야 할 때 릴리스를 제안하고, 요청받으면 진행한다. 새 기능이 있거나 앱의 설정·코드를 고쳐야 하면 minor, 앱을 고치지 않고 갱신만 하면 되면 patch를 올린다.
+- 릴리스할 때는 `package.json`의 버전과 변경 이력을 갱신하고 `npm run check`를 실행한다. `develop` → `main` 병합 커밋의 배포를 확인한 뒤 annotated 태그 `vX.Y.Z`를 달고 같은 이름으로 GitHub Release를 발행한다. 앱은 이 태그로 공용 코드를 설치하므로 발행한 태그는 옮기지 않는다.
 
 커밋·PR 제목은 영어를 권장한다.
 
