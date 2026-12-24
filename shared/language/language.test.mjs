@@ -71,7 +71,7 @@ test("missing translations stop the build before any page is written", (t) => {
 });
 
 const script = readFileSync(new URL("language.js", import.meta.url), "utf8");
-function visit(href, { lang = "ko", saved = {}, blocked = false, legacyKey } = {}) {
+function visit(href, { lang = "ko", saved = {}, blocked = false, legacyKey, links = [] } = {}) {
   const store = new Map(Object.entries(saved));
   const state = { replaced: null };
   const location = { href, replace(next) { state.replaced = String(next); } };
@@ -84,7 +84,8 @@ function visit(href, { lang = "ko", saved = {}, blocked = false, legacyKey } = {
       currentScript: { src: "https://subproject.kr/sample/subproject/language.js", dataset: { languages: "ko en", legacyKey } },
       documentElement: { lang },
       addEventListener: (type, listener) => { events[type] = listener; },
-      querySelectorAll: () => [picker],
+      querySelectorAll: (selector) => selector.startsWith("a[href]")
+        ? links.map((link) => ({ getAttribute: () => link.href, setAttribute: (_, value) => { link.href = value; } })) : [picker],
     },
     get localStorage() {
       if (blocked) throw Error("blocked");
@@ -129,4 +130,14 @@ test("choosing a language keeps the page open, even when storage is blocked", ()
     assert.equal(page.state.replaced, null);
     if (!blocked) assert.equal(page.store.get("subproject.lang"), "en");
   }
+});
+
+test("links keep their target after the language changes in place", () => {
+  const targets = ["NOTICES.md", "../NOTICES.md", "#top", "./", "?x=1", "/pptx/", "https://example.com/a", "mailto:a@example.com", ""];
+  const links = targets.map((href) => ({ href }));
+  const page = visit(url + "en/", { lang: "en", links });
+  page.pick("ko");
+  assert.deepEqual(links.map(({ href }) => href), [url + "en/NOTICES.md", url + "NOTICES.md", ...targets.slice(2)]);
+  page.pick("en");
+  assert.equal(links[1].href, url + "NOTICES.md");
 });
