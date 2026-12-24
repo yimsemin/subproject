@@ -223,6 +223,19 @@
     }
   },
   {
+    "id": "wmail-archive",
+    "name": "wmail-archive",
+    "category": "work",
+    "status": "available",
+    "visibility": "public",
+    "listed": true,
+    "repo": "https://github.com/yimsemin/wmail-archive",
+    "summary": {
+      "ko": "IMAP 메일을 Markdown과 첨부파일로 PC에 보관해 AI 에이전트가 업무 맥락을 참고하게 하는 Windows 도구",
+      "en": "A Windows tool that saves IMAP mail as Markdown with attachments so AI agents can use it as work context"
+    }
+  },
+  {
     "id": "chatgpt-conversation-maintenance",
     "name": "ChatGPT 대화 정리",
     "nameEn": "ChatGPT Conversation Maintenance",
@@ -325,6 +338,33 @@
     "summary": {
       "ko": "Windows 카카오톡 대화를 방별로 백업하고 첨부파일·미디어까지 검증하는 비공식 도구",
       "en": "An unofficial Windows tool that backs up KakaoTalk chats by room, with attachments and media, and verifies the backup"
+    }
+  },
+  {
+    "id": "auto-checkin",
+    "name": "auto-checkin",
+    "category": "hobby",
+    "status": "available",
+    "visibility": "public",
+    "listed": true,
+    "repo": "https://github.com/yimsemin/auto-checkin",
+    "summary": {
+      "ko": "SKPORT·HoYoLAB 게임의 일일 웹 출석을 매일 대신 해 주는 비공식 도구",
+      "en": "An unofficial tool that does the daily SKPORT and HoYoLAB web check-ins for you"
+    }
+  },
+  {
+    "id": "bettergi-ko",
+    "name": "BetterGI 한국어 개인판",
+    "nameEn": "BetterGI Korean Personal Edition",
+    "category": "hobby",
+    "status": "building",
+    "visibility": "public",
+    "listed": true,
+    "repo": "https://github.com/yimsemin/bettergi-ko",
+    "summary": {
+      "ko": "원신 자동화 도구 BetterGI를 한국어로 쓰도록 번역하고 보조 기능을 더한 비공식 개인판",
+      "en": "An unofficial personal edition of the Genshin Impact automation tool BetterGI, with Korean translation and helpers"
     }
   },
   {
