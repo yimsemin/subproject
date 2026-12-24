@@ -8,8 +8,6 @@
 
 | 남은 일 | 지금 상태 | 완료 조건 |
 | --- | --- | --- |
-| Uthabiti `/uthabiti/en/` | 영어 목록이 `?lang=en`으로 연결합니다. | 담당 저장소가 [공용 언어 기준](shared-language.md)으로 `/uthabiti/en/`을 배포한 뒤 `linkLanguages`로 바꾸고 `linkLangQuery` 코드를 삭제합니다. |
-| _최종.pptx·_최종.hwpx `/en/` | 한국어 화면만 있습니다. | 담당 저장소가 [공용 언어 기준](shared-language.md)으로 영어 화면을 배포한 뒤 `linkLanguages`에 등록합니다. |
 | 그 밖의 `/tools/` 밖 프로젝트 | 영어 목록에서 언어를 지정하지 않습니다. | 영어 화면을 제공할 때 처음부터 `/<slug>/en/`으로 배포하고 `linkLanguages`에 등록합니다. |
 | `?lang=` 호환 종료 | 예전 링크를 새 주소로 옮기려고 읽습니다. | 예전 링크 지원을 끝내기로 정한 뒤 Worker의 `/?lang=en` 연결, `portal.js`·공용 설정·런처의 읽기, `robots.txt`의 `/?lang=` 허용, 옛 도메인 리디렉션의 `?lang=` 전달을 함께 정리합니다. |
 | 메뉴형 런처 `launcher/v1.js` | 새로 연결한 도구가 없고 `?lang=`을 씁니다. | 참조하는 배포본과 열린 탭이 없음을 확인한 뒤 삭제합니다. |

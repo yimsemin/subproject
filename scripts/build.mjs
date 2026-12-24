@@ -56,8 +56,6 @@ function projectRow(project, lang, t) {
   if (project.url) {
     let href = project.url;
     if (project.linkLanguages?.includes(lang)) href = new URL(`${lang}/`, href).href;
-    // Transitional, for apps outside /tools/ that have no /en/ address yet (docs/roadmap.md).
-    else if (project.linkLangQuery && lang !== "ko") href = `${href}?lang=${lang}`;
     links.push(iconLink(href, t.open, "web"));
   }
   if (project.repo) links.push(iconLink(project.repo, t.repo, "github"));
