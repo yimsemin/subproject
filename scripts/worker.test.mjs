@@ -50,18 +50,15 @@ test("portfolio links pass English only to opted-in bilingual tools", async () =
   }
   const ko = links(await readFile("dist-worker/assets/index.html", "utf8"));
   const en = links(await englishHome());
-  const bilingual = ["wakeup", "simple-light", "videoready", "qr", "hwp-hwpx", "screen-clip", "scanlook", "tracktxt"].map((id) => `${origin}/tools/${id}/`);
+  const tools = ["wakeup", "simple-light", "videoready", "qr", "hwp-hwpx", "screen-clip", "scanlook", "tracktxt"];
+  const bilingual = [...tools.map((id) => `tools/${id}`), "uthabiti", "pptx", "hwpx"].map((path) => `${origin}/${path}/`);
   for (const link of bilingual) {
     assert.ok(ko.has(link), link);
     assert.ok(en.delete(`${link}en/`), link);
     ko.delete(link);
   }
-  const uthabiti = `${origin}/uthabiti/`;
-  assert.ok(ko.delete(uthabiti), "Uthabiti uses its canonical URL in Korean");
-  assert.ok(en.delete(`${uthabiti}?lang=en`), "Uthabiti has no /en/ address yet");
-  assert.ok(ko.has(`${origin}/pptx/`), "PPTX is not opted in");
   assert.deepEqual(en, ko, "all other project links must remain unchanged");
-  assert.equal((await englishHome()).match(/\?lang=/g).length, 1, "only the transitional link keeps ?lang");
+  assert.ok(!(await englishHome()).includes("?lang="), "links use language addresses");
 });
 
 const trainingAgents = `
