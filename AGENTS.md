@@ -6,7 +6,7 @@
 
 1. **새 도구**: [저장소·주소·배포 기준](docs/tool-placement.md)으로 공개 주소, 코드 저장소, 운영 Worker를 각각 결정한다. 결정하기 전에는 저장소를 만들거나 홈페이지 목록에 먼저 등록하지 않는다.
 2. **기존 도구**: [운영 지도](docs/cloudflare-cutover.md#현재-운영-지도)로 담당 저장소·Worker를 찾고, 해당 저장소의 작업 지침과 도구 README를 따른다. 홈페이지 목록과 공용 홈 버튼만 이 저장소에서 수정한다.
-3. **배포·주소·공용 자산**: [운영과 복구](docs/cloudflare-cutover.md#배포와-복구), [공용 홈 버튼](docs/shared-launcher.md)을 따른다. “참고” 자체를 운영 배포, DNS 변경 또는 이전 주소 종료의 승인으로 해석하지 않는다.
+3. **배포·주소·공용 자산**: [운영과 복구](docs/cloudflare-cutover.md#배포와-복구), [언어 주소와 화면 문구](docs/shared-language.md), [공용 홈 버튼](docs/shared-launcher.md)을 따른다. “참고” 자체를 운영 배포, DNS 변경 또는 이전 주소 종료의 승인으로 해석하지 않는다.
 
 ## 프로젝트
 

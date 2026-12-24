@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { channelFor, configFor, pack, runtimeChanged, targetFor, verify } from "./package.mjs";
+import { localizePages } from "../../../shared/language/build.mjs";
 import { check, inBatches, promoteVerified } from "./publish.mjs";
 
 test("release event, branch, and repository are required", () => {
@@ -52,6 +53,39 @@ test("route headers remain scoped, and route changes are rejected", () => {
     assert.throws(() => verify(out, target, sha));
   } finally {
     rmSync(top, { recursive: true, force: true });
+  }
+});
+
+test("a multilingual app is published only with every shared language page", (t) => {
+  const top = mkdtempSync(join(tmpdir(), "static-release-"));
+  t.after(() => rmSync(top, { recursive: true, force: true }));
+  const dist = join(top, "dist");
+  mkdirSync(join(dist, "src"), { recursive: true });
+  for (const file of ["CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "src/app.js", "src/app.css"]) writeFileSync(join(dist, file), "");
+  writeFileSync(join(dist, "index.html"), '<html lang="ko"><head><meta charset="utf-8"><title>견본</title>' +
+    '<link rel="stylesheet" href="src/app.css"></head><body><script src="src/app.js"></script></body></html>');
+  const own = {
+    repository: "yimsemin/sample", preset: "source", worker: "sample", mount: "/sample/",
+    preview: "https://develop-sample.subproject.workers.dev", languages: ["ko", "en"],
+  };
+  const sha = "a".repeat(40);
+  const target = targetFor(own.repository, own);
+  assert.throws(() => pack(join(top, "early"), dist, target, sha), /Missing language file/);
+  localizePages({ dist, url: "https://subproject.kr/sample/", pages: { en: { title: "Sample", description: "Sample" } } });
+  const out = join(top, "out");
+  const probes = pack(out, dist, target, sha);
+  for (const path of ["/sample/", "/sample/ko/", "/sample/en/", "/sample/subproject/language.js"]) assert(probes.has(path), path);
+  assert.throws(() => verify(out, targetFor(own.repository, { ...own, languages: undefined }), sha), /Unexpected static asset/);
+  const english = join(out, "assets/sample/en/index.html");
+  const html = readFileSync(english, "utf8");
+  for (const [from, to, error] of [
+    ['lang="en"', 'lang="ko"', /wrong html lang/],
+    ['"canonical" href="https://subproject.kr/sample/en/"', '"canonical" href="https://subproject.kr/sample/"', /wrong canonical/],
+    ["../src/app.js", "src/app.js", /Missing static asset/],
+  ]) {
+    assert(html.includes(from), from);
+    writeFileSync(english, html.replace(from, to));
+    assert.throws(() => verify(out, target, sha), error);
   }
 });
 

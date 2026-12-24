@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/actions/static-worker-release/**'
+      - 'shared/**'
       - '.github/workflows/ci.yml'
 
 permissions:
@@ -22,4 +23,4 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .node-version
-      - run: node --test .github/actions/static-worker-release/release.test.mjs
+      - run: node --test .github/actions/static-worker-release/release.test.mjs shared/language/language.test.mjs

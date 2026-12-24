@@ -1,0 +1,89 @@
+// 언어 주소·저장·화면 문구 교체를 맡는 공용 브라우저 스크립트. 기준: docs/shared-language.md
+// 빌드(build.mjs)가 <앱>/subproject/language.js로 복사하고 각 페이지의 <head>에 연결한다.
+(() => {
+  const KEY = "subproject.lang";
+  const DEFAULT = "ko";
+  const SITE = ["ko", "en"];
+  const script = document.currentScript;
+  const root = new URL("../", script.src).pathname;
+  const supported = script.dataset.languages.split(" ");
+  const attributes = { label: "aria-label", placeholder: "placeholder", content: "content", alt: "alt", title: "title" };
+
+  const read = (key) => {
+    try { return localStorage.getItem(key); } catch { return null; }
+  };
+  const save = (language) => {
+    try { localStorage.setItem(KEY, language); } catch { /* 주소가 선택을 유지한다. */ }
+  };
+  const folderOf = (url) => url.pathname.startsWith(root)
+    ? /^([a-z]{2})\/(?:index\.html)?$/.exec(url.pathname.slice(root.length))?.[1] ?? null : null;
+  const address = (url, language) => {
+    const next = new URL(url);
+    next.pathname = root + (language === DEFAULT && folderOf(url) !== language ? "" : language + "/");
+    next.searchParams.delete("lang");
+    return next;
+  };
+
+  const url = new URL(location.href);
+  // ?lang=은 예전에 공유한 링크를 언어 주소로 옮길 때만 읽는다.
+  const linked = url.searchParams.getAll("lang");
+  const explicit = [linked.length === 1 ? linked[0] : null, folderOf(url)].find((value) => SITE.includes(value));
+  if (explicit) save(explicit);
+  // 공용 저장값이 생기기 전에 앱이 따로 기억한 언어는 한 번만 이어받는다.
+  const stored = [read(KEY), script.dataset.legacyKey ? read(script.dataset.legacyKey) : null]
+    .find((value) => SITE.includes(value));
+  const requested = explicit ?? stored ?? DEFAULT;
+  if (supported.includes(requested)) {
+    const next = address(url, requested);
+    if (next.href !== url.href) {
+      if (document.documentElement.lang !== requested) location.replace(next);
+      else history.replaceState(history.state, "", next);
+    }
+  }
+
+  const lookup = (messages, key) => messages[key] ?? key.split(".").reduce((node, part) => node?.[part], messages);
+  function translate(messages, scope = document) {
+    const text = (key) => {
+      const value = lookup(messages, key);
+      return typeof value === "string" && value.trim() ? value : null;
+    };
+    for (const element of scope.querySelectorAll("[data-i18n]")) {
+      const value = text(element.getAttribute("data-i18n"));
+      if (value !== null) element.textContent = value;
+    }
+    for (const [suffix, name] of Object.entries(attributes)) {
+      for (const element of scope.querySelectorAll(`[data-i18n-${suffix}]`)) {
+        const value = text(element.getAttribute(`data-i18n-${suffix}`));
+        if (value !== null) element.setAttribute(suffix === "label" && element.localName === "optgroup" ? "label" : name, value);
+      }
+    }
+  }
+
+  const listeners = new Set();
+  const current = () => document.documentElement.lang;
+  function change(language) {
+    if (!supported.includes(language) || language === current()) return;
+    save(language);
+    history.replaceState(history.state, "", address(new URL(location.href), language));
+    document.documentElement.lang = language;
+    for (const picker of document.querySelectorAll("select[data-sp-tool-language]")) picker.value = language;
+    for (const listener of listeners) listener(language);
+  }
+  document.addEventListener("change", (event) => {
+    if (event.target.matches?.("select[data-sp-tool-language]")) change(event.target.value);
+  }, { capture: true });
+  document.addEventListener("DOMContentLoaded", () => {
+    for (const picker of document.querySelectorAll("select[data-sp-tool-language]")) picker.value = current();
+  }, { once: true });
+
+  globalThis.subProjectLanguage = Object.freeze({
+    current,
+    change,
+    translate,
+    // 언어가 바뀐 뒤 부른다. 화면의 고정 문구는 translate로, 코드가 만든 문구는 앱이 다시 그린다.
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  });
+})();
