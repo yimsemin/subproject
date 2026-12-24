@@ -22,4 +22,4 @@
 
 ## 개별 미리보기 갱신
 
-홈페이지는 [홈페이지 배포 안내](automation/README.md)를 따른다. 통합 도구는 `subproject-tools`의 Actions에서 **Tools checks**를 `develop` 브랜치로 수동 실행한 뒤 공용 주소의 도구 경로를 확인한다. 독립 도구는 담당 저장소의 절차를 따른다.
+홈페이지는 [홈페이지 배포](../../docs/cloudflare-cutover.md#홈페이지-배포)를 따른다. 통합 도구는 `subproject-tools`의 Actions에서 **Tools checks**를 `develop` 브랜치로 수동 실행한 뒤 공용 주소의 도구 경로를 확인한다. 독립 도구는 담당 저장소의 절차를 따른다.

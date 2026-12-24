@@ -46,4 +46,4 @@ npm run check:apps  # 나란히 받아 둔 앱 저장소가 공통 기준을 지
 
 ## 배포
 
-홈페이지가 바뀐 변경을 `main`에 병합하면 자동으로 배포됩니다. 수동 배포, 로컬 Workers 확인, 복구는 [홈페이지 배포와 복구](deploy/preview-gateway/automation/README.md)를 따릅니다.
+홈페이지가 바뀐 변경을 `main`에 병합하면 자동으로 배포됩니다. 수동 배포, 로컬 Workers 확인, 복구는 [홈페이지 배포](docs/cloudflare-cutover.md#홈페이지-배포)를 따릅니다.
