@@ -24,6 +24,7 @@ const presets = {
 //   headers                    _headers: paths it may target and rules its text must match
 //   sources, wrangler, assets  Worker source files and their Wrangler settings
 //   runtime                    more source paths that change the deployed app
+//   languages                  languages of a multilingual app, Korean first (docs/shared-language.md)
 //   queries, pageHeaders       extra page URLs to compare, response headers of the page
 //   checks                     { path, status, headers } responses under the mount path
 //   channels                   { preview, production } settings that differ by channel
@@ -94,10 +95,15 @@ function list(dir, prefix = "") {
 
 const publicExtension = /\.(?:css|html|ico|js|json|md|mjs|otf|png|svg|txt|wasm|webp|woff2?)$/i;
 
-function verifyFiles(files, { root, folders, extra = [], forbidden = [], required = [], unique = [] }) {
+const languageRuntime = "subproject/language.js";
+const languagePages = (languages = []) => languages.length ? [languageRuntime, ...languages.map((lang) => lang + "/index.html")] : [];
+
+function verifyFiles(files, { root, folders, languages, extra = [], forbidden = [], required = [], unique = [] }) {
+  const shared = languagePages(languages);
   const matches = (rules, file) => rules.some((rule) => rule.test(file));
   for (const file of files) {
-    const located = file.includes("/") ? !folders || folders.includes(file.split("/")[0]) : !root || root.test(file);
+    const located = shared.includes(file) ||
+      (file.includes("/") ? !folders || folders.includes(file.split("/")[0]) : !root || root.test(file));
     const name = posix.basename(file);
     assert(located && name !== "robots.txt" && !matches(forbidden, file) &&
       (name === "LICENSE" || publicExtension.test(name) || matches(extra, file)), "Unexpected static asset: " + file);
@@ -111,8 +117,8 @@ function verifyFiles(files, { root, folders, extra = [], forbidden = [], require
   }
 }
 
-// Every local file the page loads must be in the package.
-function verifyReferences(files, html, mount) {
+// Every local file the page loads must be in the package. folder is where the page itself is, such as "en/".
+function verifyReferences(files, html, mount, folder = "") {
   const found = [];
   for (const [, value] of html.matchAll(/(?<![\w-])(?:src|href)="([^"]+)"/g)) {
     let file = value.split(/[?#]/)[0];
@@ -123,12 +129,33 @@ function verifyReferences(files, html, mount) {
         continue;
       }
       file = file.slice(mount.length);
-    }
+    } else file = folder + file;
     assert(files.includes(posix.normalize(file)), "Missing static asset: " + file);
     found.push(file);
   }
   assert(found.some((file) => file.endsWith(".js")) && found.some((file) => file.endsWith(".css")),
     "Page must load its own script and style");
+}
+
+// Address rules of docs/shared-language.md: Korean at the mount path and ko/, other languages in their own folder.
+function verifyLanguages(files, read, { mount, languages }) {
+  assert(languages[0] === "ko" && languages.length > 1 && new Set(languages).size === languages.length &&
+    languages.every((lang) => /^[a-z]{2}$/.test(lang)), "languages must start with ko and add other languages");
+  for (const file of languagePages(languages)) assert(files.includes(file), "Missing language file: " + file);
+  const url = (lang) => "https://subproject.kr" + mount + (lang === "ko" ? "" : lang + "/");
+  for (const [folder, lang] of [["", "ko"], ...languages.map((lang) => [lang + "/", lang])]) {
+    const html = read(folder + "index.html").toString();
+    const where = folder + "index.html: ";
+    const links = [...html.matchAll(/<link\s[^>]*>/g)].map(([tag]) => tag);
+    const linked = (...parts) => links.some((tag) => parts.every((part) => tag.includes(part)));
+    assert(new RegExp('<html\\s[^>]*lang="' + lang + '"').test(html), where + "wrong html lang");
+    assert(linked('rel="canonical"', 'href="' + url(lang) + '"'), where + "wrong canonical address");
+    for (const other of languages) {
+      assert(linked('hreflang="' + other + '"', 'href="' + url(other) + '"'), where + "missing hreflang " + other);
+    }
+    assert(html.includes(languageRuntime + '" data-languages="' + languages.join(" ") + '"'), where + "missing shared language script");
+    if (folder) verifyReferences(files, html, mount, folder);
+  }
 }
 
 export function verify(dir, target, sha) {
@@ -150,6 +177,7 @@ export function verify(dir, target, sha) {
   verifyFiles(files, target);
   const index = readFileSync(join(dir, prefix, "index.html"));
   verifyReferences(files, index.toString(), mount);
+  if (target.languages) verifyLanguages(files, (file) => readFileSync(join(dir, prefix, file)), target);
   // Workers serves HTML files without "index.html" or ".html".
   return new Map([
     ...files.map((file) => [mount + file.replace(/(?:(^|\/)index)?\.html$/, "$1"), readFileSync(join(dir, prefix, file))]),
