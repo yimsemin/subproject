@@ -59,10 +59,10 @@
     }
   }
 
-  // 주소의 폴더가 바뀌면 상대 링크와 탭 아이콘이 다른 곳을 가리키므로 먼저 지금 주소를 기준으로 고정한다.
+  // 주소의 폴더가 바뀌면 상대 링크와 아이콘이 다른 곳을 가리키므로 먼저 지금 주소를 기준으로 고정한다.
   // "#…", "?…", "./"는 현재 화면을 가리키므로 그대로 둔다.
   function pinLinks() {
-    for (const link of document.querySelectorAll("a[href], area[href], link[rel~=icon][href]")) {
+    for (const link of document.querySelectorAll("a[href], area[href], link[rel$=icon][href]")) {
       const href = link.getAttribute("href");
       if (href && !/^(?:[#?/]|\.\/$|[a-z][a-z0-9+.-]*:)/i.test(href)) link.setAttribute("href", new URL(href, location.href).href);
     }

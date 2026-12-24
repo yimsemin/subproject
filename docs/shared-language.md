@@ -10,7 +10,7 @@
 | `/<slug>/en/` | 영어 |
 
 - **결정 순서**: 예전 `?lang=` 링크, 주소의 언어 폴더, 저장된 `subproject.lang`, 한국어 순입니다. 저장된 언어가 영어면 `/<slug>/`에서 `/<slug>/en/`으로 옮깁니다.
-- **전환**: 페이지를 다시 열지 않고 문구와 주소만 바꿉니다. 입력, 선택한 파일, 진행 중인 작업, 다른 쿼리와 해시는 유지합니다. 탭 제목과 메타 태그는 다음에 열 때 바뀝니다. 화면에 있던 상대 링크와 탭 아이콘은 원래 대상을 계속 가리킵니다.
+- **전환**: 페이지를 다시 열지 않고 문구와 주소만 바꿉니다. 입력, 선택한 파일, 진행 중인 작업, 다른 쿼리와 해시는 유지합니다. 메타 태그는 다음에 열 때 바뀝니다. 화면에 있던 상대 링크와 아이콘은 원래 대상을 계속 가리킵니다.
 - **`?lang=`**: 예전 링크를 언어 주소로 옮길 때만 읽습니다. 새 링크에는 쓰지 않습니다.
 - 앱은 주소의 언어나 저장된 언어를 직접 읽고 쓰지 않습니다. 현재 언어는 `<html lang>`입니다.
 
@@ -37,12 +37,12 @@ localizePages({
   dist: "dist",
   url: "https://subproject.kr/<slug>/",
   messages: { ko, en },
-  pages: { en: { title: "…", description: "…" } },
+  pages: { en: { title: en.pageTitle, description: "…" } },
 });
 ```
 
 - `ko/index.html`, `en/index.html`, `subproject/language.js`가 생기고 세 화면에 `canonical`과 `hreflang`이 들어갑니다. HTML의 상대 파일 주소는 언어 화면에 맞게 바뀝니다.
-- `pages.en`에는 검색·공유 문구를 적습니다. `socialDescription`, `image`, `imageAlt`는 필요할 때만 씁니다.
+- `pages.en`에는 검색·공유 문구를 적습니다. 탭 제목은 HTML의 `<title data-i18n="pageTitle">`과 같은 문구를 써서 언어를 바꿀 때 함께 바뀌게 합니다. `socialDescription`, `image`, `imageAlt`는 필요할 때만 씁니다.
 - 앱이 언어를 따로 저장해 왔다면 `legacyKey`에 그 키를 적습니다. 공용 저장값이 없을 때만 기존 선택을 이어받습니다.
 - 한국어와 영어의 키가 다르거나, 영어 화면에 한국어가 남으면 빌드가 실패합니다. 번역하지 않는 언어 이름에는 `lang="ko"`를 붙입니다.
 
