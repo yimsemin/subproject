@@ -4,10 +4,6 @@
   "private": true,
   "description": "subproject.kr 홈페이지",
   "type": "module",
-  "files": [
-    "shared/**/*.js",
-    "shared/**/build.mjs"
-  ],
   "exports": {
     "./language": "./shared/language/build.mjs"
   },
