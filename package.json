@@ -1,6 +1,6 @@
 {
   "name": "subproject",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "subproject.kr 홈페이지",
   "type": "module",
