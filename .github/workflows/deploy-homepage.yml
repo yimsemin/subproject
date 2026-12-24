@@ -79,7 +79,9 @@ jobs:
           artifact-ids: ${{ needs.package.outputs.artifact-id }}
           path: ${{ runner.temp }}/worker-package
       - name: Install pinned Wrangler without deployment credentials
-        run: npm install --prefix "$RUNNER_TEMP/cf-cli" --no-audit --no-fund --save-exact wrangler@4.170.0
+        uses: ./.github/actions/static-worker-release
+        with:
+          mode: wrangler
       - name: Publish only the selected Worker channel
         env:
           GH_TOKEN: ${{ github.token }}

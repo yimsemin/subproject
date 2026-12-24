@@ -32,7 +32,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           node --test deploy/preview-gateway/worker.test.mjs
       - name: Install pinned Wrangler without deployment credentials
-        run: npm install --prefix "$RUNNER_TEMP/cf-cli" --no-audit --no-fund --save-exact wrangler@4.170.0
+        uses: ./.github/actions/static-worker-release
+        with:
+          mode: wrangler
       - name: Update only the shared develop gateway
         env:
           GH_TOKEN: ${{ github.token }}

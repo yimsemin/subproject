@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+## 0.4.0
+
+### Added
+- **화면 테마와 설정 버튼.** `localizePages`에 `theme: true`를 적으면 테마 저장, 다른 탭과의 동기화, 테마·언어 아이콘 버튼을 공용 코드가 맡습니다. 앱이 직접 구현한 테마 코드는 지우고, 전에 쓰던 저장 키는 `legacyThemeKey`에 적습니다. [화면 테마](https://github.com/yimsemin/subproject/blob/main/docs/shared-theme.md)
+- **보안 헤더.** 배포 도구가 모든 앱에 같은 헤더를 넣습니다. 앱의 `_headers` 파일과 배포 설정의 `headers`, `pageHeaders`를 지우고, 필요한 예외만 `security`에 적습니다.
+- **검색과 공유 검사.** 배포 도구가 제목, 설명, 공유 이미지, 아이콘을 검사합니다. 빠진 항목이 있으면 배포가 멈춥니다. 공유 이미지는 `subproject/share-image`로 만듭니다.
+- **공용 코드 버전 확인.** 최신 버전이 아니면 개발 미리보기를 멈추고 정식 배포에는 경고를 남깁니다.
+- 한국어만 제공하는 앱도 `localizePages`와 `languages: ["ko"]`를 씁니다.
+
+### Changed
+- 배포 설정의 `languages`가 필수입니다.
+- Wrangler 버전을 배포 액션이 정합니다. 워크플로의 설치 명령을 `mode: wrangler` 단계로 바꾸고 게시 단계의 `wrangler` 입력을 지웁니다.
+- `subproject/` 폴더에 `preferences.js`와 `preferences.css`가 추가됩니다. 배포할 파일 목록을 직접 검사하는 앱은 목록에 더합니다.
+- 다른 언어 화면에서 한국어용 구조화 데이터(`ld+json`)를 뺍니다.
+
 ## 0.3.0
 
 ### Added

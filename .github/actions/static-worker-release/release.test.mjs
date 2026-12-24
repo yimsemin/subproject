@@ -4,8 +4,9 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { channelFor, configFor, pack, runtimeChanged, targetFor, verify } from "./package.mjs";
+import { channelFor, checkShared, configFor, pack, runtimeChanged, targetFor, verify } from "./package.mjs";
 import { localizePages } from "../../../shared/language/build.mjs";
+import { appPage, englishPage, shareImage } from "../../../shared/search/fixture.mjs";
 import { check, inBatches, promoteVerified } from "./publish.mjs";
 
 test("release event, branch, and repository are required", () => {
@@ -24,35 +25,56 @@ test("release event, branch, and repository are required", () => {
   assert(!runtimeChanged(["scripts/serve.mjs", "scripts/engine.mjs", "scripts/test.js", "tests/build.mjs"]));
 });
 
-test("route headers remain scoped, and route changes are rejected", () => {
+// Writes a built app that meets the shared standard, with the language pages of an app that has them.
+function build(dist, mount, { files = [], page, english = false } = {}) {
+  for (const file of files) {
+    mkdirSync(dirname(join(dist, file)), { recursive: true });
+    writeFileSync(join(dist, file), file);
+  }
+  const root = "https://subproject.kr" + mount;
+  writeFileSync(join(dist, "index.html"), appPage(root, page));
+  writeFileSync(join(dist, "og-image.png"), shareImage());
+  if (english) writeFileSync(join(dist, "og-image-en.png"), shareImage());
+  localizePages({ dist, url: root, pages: english ? { en: englishPage } : {} });
+}
+const ownPage = { head: '<link rel="stylesheet" href="src/app.css" />\n', body: '<script src="src/app.js"></script>\n' };
+
+test("the shared response headers are added, and a package for other settings is rejected", (t) => {
   const top = mkdtempSync(join(tmpdir(), "static-release-"));
-  try {
-    const dist = join(top, "dist");
-    const out = join(top, "out");
-    mkdirSync(join(dist, "assets"), { recursive: true });
-    const write = (p, content) => writeFileSync(join(dist, p), content);
-    write("index.html", '<script src="/sample/assets/app.js"></script><link href="/sample/assets/app.css">');
-    write("assets/app.js", "");
-    write("assets/app.css", "");
-    write("guide.md", "");
-    write("robots.txt", "");
-    write("_headers", "/*\n  Content-Security-Policy: connect-src https://docs.google.com\n  Referrer-Policy: no-referrer\n  X-Robots-Tag: noindex\n");
-    const own = {
-      repository: "yimsemin/sample", worker: "sample", mount: "/sample/", preview: "https://develop-sample.subproject.workers.dev",
-      required: [/^guide\.md$/], queries: ["?tool=setup"],
-      headers: { paths: ["/sample", "/sample/*"], match: [/Content-Security-Policy:/, /X-Robots-Tag: noindex/] },
-    };
-    const target = targetFor(own.repository, own);
-    const sha = "a".repeat(40);
-    const probes = pack(out, dist, target, sha);
-    assert(probes.has("/sample/?tool=setup"));
-    assert(!probes.has("/robots.txt"));
-    assert.throws(() => verify(out, target, "b".repeat(40)));
-    assert.throws(() => verify(out, targetFor(own.repository, { ...own, mount: "/other/" }), sha));
-    writeFileSync(join(out, "wrangler.release.json"), '{"routes":["example.com/*"]}');
-    assert.throws(() => verify(out, target, sha));
-  } finally {
-    rmSync(top, { recursive: true, force: true });
+  t.after(() => rmSync(top, { recursive: true, force: true }));
+  const dist = join(top, "dist");
+  const out = join(top, "out");
+  build(dist, "/sample/", { files: ["src/app.js", "src/app.css", "guide.md"], page: ownPage });
+  const own = {
+    repository: "yimsemin/sample", worker: "sample", mount: "/sample/", preview: "https://develop-sample.subproject.workers.dev",
+    languages: ["ko"], required: [/^guide\.md$/], queries: ["?tool=setup"],
+    security: { csp: { "connect-src": ["https://docs.google.com"] }, headers: { "Referrer-Policy": "no-referrer" } },
+  };
+  const target = targetFor(own.repository, own);
+  const sha = "a".repeat(40);
+  const probes = pack(out, dist, target, sha);
+  assert(probes.has("/sample/?tool=setup"));
+  const headers = readFileSync(join(out, "assets/_headers"), "utf8");
+  assert.match(headers, /^\/sample\/\*\n  Content-Security-Policy: .*connect-src 'self' https:\/\/docs\.google\.com;/);
+  assert.equal(target.pageHeaders["Referrer-Policy"], "no-referrer");
+  assert.throws(() => verify(out, target, "b".repeat(40)));
+  assert.throws(() => verify(out, targetFor(own.repository, { ...own, mount: "/other/" }), sha));
+  assert.throws(() => verify(out, targetFor(own.repository, { ...own, security: {} }), sha));
+  assert.throws(() => targetFor(own.repository, { ...own, languages: undefined }), /languages is required/);
+  writeFileSync(join(out, "wrangler.release.json"), '{"routes":["example.com/*"]}');
+  assert.throws(() => verify(out, target, sha));
+  for (const file of ["_headers", "robots.txt"]) {
+    writeFileSync(join(dist, file), "");
+    assert.throws(() => pack(join(top, file), dist, target, sha), /Unexpected static asset|Unsafe package file name/, file);
+    rmSync(join(dist, file));
+  }
+});
+
+test("an outdated shared version stops a preview but only warns on a production release", () => {
+  assert.match(checkShared("1.2.0", "1.2.0", "preview"), /latest version/);
+  for (const installed of ["1.1.0", undefined]) {
+    assert.throws(() => checkShared(installed, "1.2.0", "preview"), /tar\.gz\/v1\.2\.0/);
+    assert.match(checkShared(installed, "1.2.0", "production"), /^::warning::/);
   }
 });
 
@@ -60,28 +82,27 @@ test("a multilingual app is published only with every shared language page", (t)
   const top = mkdtempSync(join(tmpdir(), "static-release-"));
   t.after(() => rmSync(top, { recursive: true, force: true }));
   const dist = join(top, "dist");
-  mkdirSync(join(dist, "src"), { recursive: true });
-  for (const file of ["CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "src/app.js", "src/app.css"]) writeFileSync(join(dist, file), "");
-  writeFileSync(join(dist, "index.html"), '<html lang="ko"><head><meta charset="utf-8"><title>견본</title>' +
-    '<link rel="stylesheet" href="src/app.css"></head><body><script src="src/app.js"></script></body></html>');
+  const files = ["CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "src/app.js", "src/app.css"];
   const own = {
     repository: "yimsemin/sample", preset: "source", worker: "sample", mount: "/sample/",
     preview: "https://develop-sample.subproject.workers.dev", languages: ["ko", "en"],
   };
   const sha = "a".repeat(40);
   const target = targetFor(own.repository, own);
+  build(dist, "/sample/", { files, page: ownPage });
   assert.throws(() => pack(join(top, "early"), dist, target, sha), /Missing language file/);
-  localizePages({ dist, url: "https://subproject.kr/sample/", pages: { en: { title: "Sample", description: "Sample" } } });
+  build(dist, "/sample/", { page: ownPage, english: true });
   const out = join(top, "out");
   const probes = pack(out, dist, target, sha);
   for (const path of ["/sample/", "/sample/ko/", "/sample/en/", "/sample/subproject/language.js"]) assert(probes.has(path), path);
-  assert.throws(() => verify(out, targetFor(own.repository, { ...own, languages: undefined }), sha), /Unexpected static asset/);
+  assert.throws(() => verify(out, targetFor(own.repository, { ...own, languages: ["ko"] }), sha), /Unexpected static asset/);
   const english = join(out, "assets/sample/en/index.html");
   const html = readFileSync(english, "utf8");
   for (const [from, to, error] of [
     ['lang="en"', 'lang="ko"', /wrong html lang/],
     ['"canonical" href="https://subproject.kr/sample/en/"', '"canonical" href="https://subproject.kr/sample/"', /wrong canonical/],
     ["../src/app.js", "src/app.js", /Missing static asset/],
+    ["og-image-en.png", "og-image-fr.png", /missing og-image-fr\.png/],
   ]) {
     assert(html.includes(from), from);
     writeFileSync(english, html.replace(from, to));
@@ -119,7 +140,7 @@ const sourceFiles = ["index.html", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md", "LI
 
 const sourceApp = {
   repository: "yimsemin/source", worker: "source", mount: "/source/", preview: "https://develop-source.subproject.workers.dev",
-  preset: "source",
+  preset: "source", languages: ["ko"],
   folders: ["src", "vendor", "runtime"],
   extra: [/^src\/(?:[\w-]+\/)*[\w-]+\.py$/, /^vendor\/lib\.LICENSE\.markdown$/, /^runtime\/stdlib\.zip$/, /^vendor\/wheels\/[\w.-]+\.whl$/],
   unique: [/^runtime\/engine\.wasm$/, /^runtime\/stdlib\.zip$/, /^vendor\/wheels\/lib-[^/]+\.whl$/],
@@ -129,13 +150,14 @@ function packedApp(t) {
   const root = mkdtempSync(join(tmpdir(), "source-app-release-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const files = sourceFiles;
-  const index = '<link href="src/styles.css?v=1"><a href="#top"></a><a href="https://example.com/x.js"></a>' +
-    '<script src="./src/app.js"></script>';
-  const write = (dir, file, content = file === "index.html" ? index : file) => {
+  const write = (dir, file, content = file) => {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     writeFileSync(join(dir, file), content);
   };
-  for (const file of files) write(join(root, "dist"), file);
+  build(join(root, "dist"), sourceApp.mount, { files, page: {
+    head: '<link rel="stylesheet" href="src/styles.css?v=1">\n',
+    body: '<a href="#top"></a><a href="https://example.com/x.js"></a><script src="./src/app.js"></script>\n',
+  } });
   const target = targetFor(sourceApp.repository, sourceApp);
   const sha = "b".repeat(40);
   const out = join(root, "package");
@@ -151,7 +173,8 @@ function packedApp(t) {
 
 test("apps without a bundler follow the shared asset rules", (t) => {
   const { files, probes, target, check, add, remove } = packedApp(t);
-  const expected = files.map((file) => target.mount + (file === "index.html" ? "" : file));
+  const shared = ["ko/", "og-image.png", "subproject/language.js", "subproject/preferences.css", "subproject/preferences.js"];
+  const expected = [...files, ...shared].map((file) => target.mount + (file === "index.html" ? "" : file));
   assert.deepEqual([...probes.keys()].sort(), expected.sort());
   for (const file of ["icon.svg", "LICENSE", "src/added.js", "src/parts/added.css", "vendor/added/LICENSE"]) {
     add(file);
@@ -205,7 +228,7 @@ test("a repository-owned config adds Worker sources, files, and channel settings
     repository: "yimsemin/sample", worker: "sample", mount: "/tools/sample/", preview: "https://develop-sample.subproject.workers.dev",
     sources: ["worker/index.js"], wrangler: { main: "worker/index.js" }, assets: { binding: "ASSETS" },
     runtime: [/^worker\//], configFile: "scripts/release.config.mjs", forbidden: [/admin/], required: [/^font\.woff2$/],
-    headers: { paths: ["/tools/sample/*"], match: [/Content-Security-Policy:/] }, queries: ["?lang=en"],
+    languages: ["ko"], queries: ["?lang=en"],
     channels: { preview: { wrangler: { main: "worker/index.js", vars: { CHANNEL: "develop" } } } },
   };
   const env = (repo) => ({ GITHUB_EVENT_NAME: "push", GITHUB_REF: "refs/heads/main", GITHUB_REPOSITORY: repo });
@@ -220,12 +243,14 @@ test("a repository-owned config adds Worker sources, files, and channel settings
   assert(!runtimeChanged(["worker/index.js"]));
 
   write("worker/index.js");
-  write("dist/_headers", "/tools/sample/*\n  Content-Security-Policy: default-src 'self'\n");
-  write("dist/tools/sample/index.html", '<script src="/tools/sample/app.js"></script><link href="/tools/sample/app.css">');
-  for (const file of ["app.js", "app.css", "font.woff2"]) write("dist/tools/sample/" + file);
+  const files = ["app.js", "app.css", "font.woff2"];
+  build(join(root, "dist/tools/sample"), own.mount, { files, page: {
+    head: '<link rel="stylesheet" href="/tools/sample/app.css">\n', body: '<script src="/tools/sample/app.js"></script>\n',
+  } });
   const sha = "d".repeat(40);
   const probes = pack(join(root, "out"), "dist", target, sha);
-  assert.deepEqual([...probes.keys()].sort(), ["", "?lang=en", "app.css", "app.js", "font.woff2"].map((p) => target.mount + p).sort());
+  assert.deepEqual([...probes.keys()].sort(), ["", "?lang=en", ...files, "ko/", "og-image.png",
+    "subproject/language.js", "subproject/preferences.css", "subproject/preferences.js"].map((p) => target.mount + p).sort());
   const rejects = (file, error, content) => {
     write("out/" + file, content);
     assert.throws(() => verify(join(root, "out"), target, sha), error, file);
