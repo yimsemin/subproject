@@ -1,6 +1,6 @@
 # 언어 주소와 화면 문구
 
-`subproject.kr/<slug>/`에 배포하는 독립 앱의 언어 기준입니다. 주소, 저장, 언어 화면 생성은 이 저장소의 공용 코드가 맡고, 앱 저장소에는 번역 문구와 연결 설정만 둡니다. `/tools/<slug>/` 도구는 [subproject-tools의 공통 기준](https://github.com/yimsemin/subproject-tools/blob/main/docs/tool-standard.md#언어와-주소)을 따르며, 주소 규칙과 `data-i18n` 표식은 서로 같습니다.
+`subproject.kr` 아래에 배포하는 앱과 도구의 언어 기준입니다. 주소, 저장, 언어 화면 생성은 이 저장소의 공용 코드가 맡고, 앱 저장소에는 번역 문구와 연결 설정만 둡니다. `/tools/<slug>/` 도구의 주소도 규칙이 같습니다. `subproject-tools`의 도구는 통합 빌드가 아래 과정을 대신합니다.
 
 ## 주소와 언어 결정
 
@@ -21,7 +21,7 @@
 [릴리스](https://github.com/yimsemin/subproject/releases)한 버전의 태그를 지정합니다. 갱신할 때는 [변경 이력](../CHANGELOG.md)에서 앱에서 할 일을 확인하고 같은 명령에 새 태그를 적습니다.
 
 ```sh
-npm install -D https://codeload.github.com/yimsemin/subproject/tar.gz/v0.3.0
+npm install -D https://codeload.github.com/yimsemin/subproject/tar.gz/v0.4.0
 ```
 
 ### 2. 빌드 마지막에 언어 화면 만들기
@@ -41,21 +41,15 @@ localizePages({
 });
 ```
 
-- `ko/index.html`, `en/index.html`, `subproject/language.js`가 생기고 세 화면에 `canonical`과 `hreflang`이 들어갑니다. HTML의 상대 파일 주소는 언어 화면에 맞게 바뀝니다.
-- `pages.en`에는 검색·공유 문구를 적습니다. 탭 제목은 HTML의 `<title data-i18n="pageTitle">`과 같은 문구를 써서 언어를 바꿀 때 함께 바뀌게 합니다. `socialDescription`, `image`, `imageAlt`는 필요할 때만 씁니다.
+- `ko/index.html`, `en/index.html`과 공용 파일을 담은 `subproject/` 폴더가 생기고 세 화면에 `canonical`과 `hreflang`이 들어갑니다. 한국어만 제공하는 앱은 `pages`를 생략하며 `hreflang` 없이 `ko/`만 생깁니다. HTML의 상대 파일 주소는 언어 화면에 맞게 바뀝니다.
+- `pages.en`에는 검색·공유 문구를 적습니다. 탭 제목은 HTML의 `<title data-i18n="pageTitle">`과 같은 문구를 써서 언어를 바꿀 때 함께 바뀌게 합니다. `image`와 `imageAlt`에는 영어 공유 이미지를, `socialDescription`과 `manifest`는 필요할 때만 적습니다.
+- 화면 테마를 제공하는 앱은 `theme: true`를 적습니다. [화면 테마](shared-theme.md#앱에-연결하기)
 - 앱이 언어를 따로 저장해 왔다면 `legacyKey`에 그 키를 적습니다. 공용 저장값이 없을 때만 기존 선택을 이어받습니다.
 - 한국어와 영어의 키가 다르거나, 영어 화면에 한국어가 남으면 빌드가 실패합니다. 번역하지 않는 언어 이름에는 `lang="ko"`를 붙입니다.
 
 ### 3. 언어 선택 두기
 
-헤더 오른쪽에 테마, 언어 순서로 두고 높이는 44px 이상으로 합니다. 값이 바뀌면 공용 코드가 저장과 주소를 처리합니다.
-
-```html
-<select data-sp-tool-language aria-label="언어 선택" data-i18n-label="languageLabel">
-  <option value="ko" lang="ko">한국어</option>
-  <option value="en" lang="en">English</option>
-</select>
-```
+헤더 오른쪽의 `.sp-tool-preferences` 안에 `<select data-sp-tool-language>`를 둡니다. [설정 버튼 구조](shared-theme.md#앱에-연결하기)에서 테마가 없는 앱은 테마 선택만 뺍니다. 값이 바뀌면 공용 코드가 저장과 주소를 처리합니다.
 
 ### 4. 화면 문구 바꾸기
 
@@ -67,7 +61,7 @@ language?.onChange((lang) => {
 });
 ```
 
-공용 코드는 빌드 결과에만 연결됩니다. 소스를 바로 여는 개발 서버에서는 `subProjectLanguage`가 없으므로 한국어로 동작해야 합니다.
+공용 코드는 빌드 결과에만 연결됩니다. 소스를 바로 여는 개발 서버에서는 `subProjectLanguage`가 없으므로 한국어로 동작해야 합니다. 공용 스타일도 없으므로 헤더 배치는 빌드 결과로 확인합니다.
 
 ### 5. 배포 설정
 

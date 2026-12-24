@@ -96,24 +96,14 @@ test("training crawlers may read only the home page and /tools/", async () => {
     }
   }
   for (const agent of ["Googlebot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "Claude-User", "cohere-ai"]) {
-    assert.equal(allowed(robots, agent, "/pptx/"), true, agent);
-    assert.equal(allowed(robots, agent, "/estipdf/"), false, agent);
+    for (const path of ["/pptx/", "/estipdf/", "/estipdf/ai-guide.md"]) assert.equal(allowed(robots, agent, path), true, `${agent} ${path}`);
   }
 });
 
-test("robots restricts only mounted EstiPDF and grants a single exact guide exception", async () => {
+test("only training crawlers are restricted, and both sitemaps are listed", async () => {
   const expected = [
     "User-agent: *",
     "Allow: /",
-    "Disallow: /estipdf/",
-    "",
-    "User-agent: ChatGPT-User",
-    "User-agent: Claude-User",
-    "User-agent: Perplexity-User",
-    "User-agent: Meta-ExternalFetcher",
-    "Allow: /",
-    "Disallow: /estipdf/",
-    "Allow: /estipdf/ai-guide.md$",
     "",
     ...trainingAgents.map((agent) => `User-agent: ${agent}`),
     "Allow: /$",
@@ -131,6 +121,14 @@ test("robots restricts only mounted EstiPDF and grants a single exact guide exce
   for (const file of ["dist/robots.txt", "dist-worker/assets/robots.txt"]) {
     assert.equal(await readFile(file, "utf8"), expected, file);
   }
+});
+
+test("the sitemap lists the home page and published apps outside /tools/", async () => {
+  const xml = await readFile("dist-worker/assets/sitemap.xml", "utf8");
+  const addresses = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].slice(origin.length));
+  assert.deepEqual(addresses.sort(), ["/", "/en/", "/estipdf/", "/hwpx/", "/hwpx/en/", "/pptx/", "/pptx/en/", "/uthabiti/", "/uthabiti/en/"]);
+  assert(xml.includes(`hreflang="en" href="${origin}/pptx/en/"`));
+  assert(!xml.includes(`href="${origin}/estipdf/`), "a page in one language has no alternates");
 });
 
 test("the old bare tools index goes home, not the individual mounts", () => {

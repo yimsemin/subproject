@@ -55,11 +55,43 @@ test("language pages carry their own text, metadata and working file addresses",
   assert(read("ko/index.html").includes('href="../src/app.css"'));
 });
 
+test("shared settings load before the app's own files, and themes are opt-in", (t) => {
+  const plain = build(t);
+  plain.run();
+  const html = plain.read("en/index.html");
+  assert(html.includes('src="../subproject/preferences.js"></script>'));
+  assert(html.indexOf("subproject/preferences.css") < html.indexOf("src/app.css"));
+  assert(existsSync(join(plain.dist, "subproject/preferences.css")));
+  const themed = build(t, page, { theme: true, legacyThemeKey: "sample.theme" });
+  themed.run();
+  assert(themed.read("index.html").includes('src="subproject/preferences.js" data-theme data-legacy-theme-key="sample.theme"></script>'));
+});
+
+test("a Korean-only app gets one language without links to other languages", (t) => {
+  const { run, read } = build(t, page, { messages: { ko }, pages: {} });
+  assert.deepEqual(run(), ["ko"]);
+  assert(!read("index.html").includes("hreflang"));
+  assert(read("ko/index.html").includes(`rel="canonical" href="${url}"`));
+});
+
+test("tags that belong to the Korean page only do not reach other languages", (t) => {
+  const source = page.replace("  </head>", '    <meta property="og:locale:alternate" content="en_US" />\n    <link rel="manifest" href="/sample/a.webmanifest" />\n' +
+    '    <script type="application/ld+json">{"name":"견본"}</script>\n  </head>');
+  const { run, read } = build(t, source, { pages: { en: { ...pages.en, manifest: "en/a.webmanifest" } } });
+  run();
+  const html = read("en/index.html");
+  assert(!html.includes("ld+json") && !html.includes("locale:alternate"));
+  assert(html.includes('href="/sample/en/a.webmanifest"'));
+  assert(html.includes('<option value="en" selected'));
+  assert(read("index.html").includes("ld+json"));
+});
+
 test("missing translations stop the build before any page is written", (t) => {
   const cases = [
     [page, { messages: { ko, en: { ...en, saveLabel: undefined } } }, /missing message/],
     [page, { messages: { ko, en: { ...en, extra: "x" } } }, /keys differ/],
     [page.replace('<a href="#top">Top', '<a href="#top">위로'), {}, /untranslated text/],
+    [page.replace("<title>", '<title data-i18n="title">'), {}, /title differs/],
     [page.replace(">저장</button>", "><b>저장</b></button>"), {}, /only text/],
   ];
   for (const [source, options, error] of cases) {

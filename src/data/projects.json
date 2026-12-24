@@ -146,7 +146,7 @@
   },
   {
     "id": "screen-clip",
-    "name": "화면 녹화 움짤 만들기",
+    "name": "화면 움짤",
     "nameEn": "Screen Clip",
     "category": "utility",
     "status": "available",
@@ -178,6 +178,7 @@
     "status": "available",
     "visibility": "private",
     "listed": true,
+    "url": "https://subproject.kr/estipdf/",
     "summary": {
       "ko": "브라우저에서 견적서를 작성해 A4 PDF로 내려받는 도구",
       "en": "Write a quotation in the browser and download it as an A4 PDF"

@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { headersFile, responseHeaders } from "../../../shared/headers/headers.mjs";
+import { checkPage } from "../../../shared/search/page.mjs";
 
 // Rules shared by one kind of app. An app selects them by name and may override single settings.
 const presets = {
@@ -21,14 +23,14 @@ const presets = {
 //   root, folders              allowed top-level files and folders (default: any public file type)
 //   extra, forbidden           file rules added to or removed from the public file types
 //   required, unique           files that must exist, files that must match exactly once
-//   headers                    _headers: paths it may target and rules its text must match
+//   security                   exceptions to the shared response headers (docs/app-standard.md)
 //   sources, wrangler, assets  Worker source files and their Wrangler settings
 //   runtime                    more source paths that change the deployed app
-//   languages                  languages of a multilingual app, Korean first (docs/shared-language.md)
-//   queries, pageHeaders       extra page URLs to compare, response headers of the page
+//   languages                  languages of the app, Korean first (docs/shared-language.md)
+//   queries                    extra page URLs to compare
 //   checks                     { path, status, headers } responses under the mount path
 //   channels                   { preview, production } settings that differ by channel
-// BlockPlan has no settings file of its own yet.
+// BlockPlan has no settings file of its own yet, so the shared app standard is not applied to it.
 const apps = new Map([
   ["yimsemin/blockplan", {
     worker: "blockplan", mount: "/blockplan/", preview: "https://develop-nick-blockplan.subproject.workers.dev",
@@ -53,7 +55,11 @@ export function targetFor(repo, own, channel) {
   assert.match(target.worker, /^[a-z0-9-]+$/);
   assert.match(target.mount, /^\/(?:[a-z0-9-]+\/)+$/);
   assert.match(target.preview, /^https:\/\/[a-z0-9-]+\.subproject\.workers\.dev$/);
-  return { ...target, slug: target.mount.slice(1, -1) };
+  if (own) {
+    assert(target.languages, "languages is required");
+    target.security ??= {};
+  }
+  return { ...target, slug: target.mount.slice(1, -1), pageHeaders: target.security && responseHeaders(target.security) };
 }
 
 export function channelFor({ GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_REPOSITORY: repo }, own) {
@@ -97,12 +103,13 @@ const publicExtension = /\.(?:css|html|ico|js|json|md|mjs|otf|png|svg|txt|wasm|w
 
 const languageRuntime = "subproject/language.js";
 const languagePages = (languages = []) => languages.length ? [languageRuntime, ...languages.map((lang) => lang + "/index.html")] : [];
+const sharedFiles = ["subproject/preferences.js", "subproject/preferences.css"];
 
 function verifyFiles(files, { root, folders, languages, extra = [], forbidden = [], required = [], unique = [] }) {
   const shared = languagePages(languages);
   const matches = (rules, file) => rules.some((rule) => rule.test(file));
   for (const file of files) {
-    const located = shared.includes(file) ||
+    const located = shared.includes(file) || (shared.length && sharedFiles.includes(file)) ||
       (file.includes("/") ? !folders || folders.includes(file.split("/")[0]) : !root || root.test(file));
     const name = posix.basename(file);
     assert(located && name !== "robots.txt" && !matches(forbidden, file) &&
@@ -139,7 +146,7 @@ function verifyReferences(files, html, mount, folder = "") {
 
 // Address rules of docs/shared-language.md: Korean at the mount path and ko/, other languages in their own folder.
 function verifyLanguages(files, read, { mount, languages }) {
-  assert(languages[0] === "ko" && languages.length > 1 && new Set(languages).size === languages.length &&
+  assert(languages[0] === "ko" && new Set(languages).size === languages.length &&
     languages.every((lang) => /^[a-z]{2}$/.test(lang)), "languages must start with ko and add other languages");
   for (const file of languagePages(languages)) assert(files.includes(file), "Missing language file: " + file);
   const url = (lang) => "https://subproject.kr" + mount + (lang === "ko" ? "" : lang + "/");
@@ -150,29 +157,29 @@ function verifyLanguages(files, read, { mount, languages }) {
     const linked = (...parts) => links.some((tag) => parts.every((part) => tag.includes(part)));
     assert(new RegExp('<html\\s[^>]*lang="' + lang + '"').test(html), where + "wrong html lang");
     assert(linked('rel="canonical"', 'href="' + url(lang) + '"'), where + "wrong canonical address");
-    for (const other of languages) {
+    for (const other of languages.length > 1 ? languages : []) {
       assert(linked('hreflang="' + other + '"', 'href="' + url(other) + '"'), where + "missing hreflang " + other);
     }
     assert(html.includes(languageRuntime + '" data-languages="' + languages.join(" ") + '"'), where + "missing shared language script");
+    checkPage(html, { root: url("ko"), language: lang, where: folder + "index.html", read: (file) => {
+      assert(files.includes(file), where + "missing " + file);
+      return read(file);
+    } });
     if (folder) verifyReferences(files, html, mount, folder);
   }
 }
 
 export function verify(dir, target, sha) {
   assert.match(sha ?? "", /^[a-f0-9]{40}$/);
-  const { mount, slug, headers, sources = [], queries = [] } = target;
+  const { mount, slug, security, sources = [], queries = [] } = target;
   const prefix = "assets/" + slug + "/";
-  const metadata = ["source-commit.txt", "wrangler.release.json", ...sources, ...(headers ? ["assets/_headers"] : [])];
+  const metadata = ["source-commit.txt", "wrangler.release.json", ...sources, ...(security ? ["assets/_headers"] : [])];
   const all = list(dir);
   for (const file of metadata) assert(all.includes(file), "Missing package file: " + file);
   for (const file of all) assert(file.startsWith(prefix) || metadata.includes(file), "Unexpected package file: " + file);
   assert.equal(readFileSync(join(dir, "source-commit.txt"), "utf8").trim(), sha);
   assert.deepEqual(JSON.parse(readFileSync(join(dir, "wrangler.release.json"), "utf8")), configFor(target));
-  if (headers) {
-    const text = readFileSync(join(dir, "assets/_headers"), "utf8");
-    assert.deepEqual(text.split(/\r?\n/).filter((line) => line.startsWith("/")), headers.paths);
-    for (const rule of headers.match) assert.match(text, rule);
-  }
+  if (security) assert.equal(readFileSync(join(dir, "assets/_headers"), "utf8"), headersFile(mount, security));
   const files = all.filter((file) => file.startsWith(prefix)).map((file) => file.slice(prefix.length));
   verifyFiles(files, target);
   const index = readFileSync(join(dir, prefix, "index.html"));
@@ -185,21 +192,16 @@ export function verify(dir, target, sha) {
   ]);
 }
 
-// dist holds either the app itself or a tree that already contains the mount path and its _headers.
+// dist holds either the app itself or a tree that already contains the mount path.
 export function pack(dir, dist, target, sha) {
   assert.match(sha ?? "", /^[a-f0-9]{40}$/);
   mkdirSync(dir);
   const assets = join(dir, "assets");
   if (existsSync(join(dist, target.slug, "index.html"))) cpSync(dist, assets, { recursive: true });
-  else {
-    const apart = target.headers ? ["_headers", "robots.txt"].map((name) => resolve(dist, name)) : [];
-    cpSync(dist, join(assets, target.slug), { recursive: true, filter: (file) => !apart.includes(resolve(file)) });
-    if (target.headers) {
-      const headers = readFileSync(join(dist, "_headers"), "utf8");
-      assert.match(headers, /^\/\*\r?$/m);
-      writeFileSync(join(assets, "_headers"), target.headers.paths.map((path) =>
-        headers.trimEnd().replace(/^\/\*\r?$/m, path)).join("\n\n") + "\n");
-    }
+  else cpSync(dist, join(assets, target.slug), { recursive: true });
+  if (target.security) {
+    assert(!existsSync(join(assets, "_headers")), "Remove _headers from the build; set security in the release settings");
+    writeFileSync(join(assets, "_headers"), headersFile(target.mount, target.security));
   }
   for (const file of target.sources ?? []) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
@@ -208,6 +210,22 @@ export function pack(dir, dist, target, sha) {
   writeFileSync(join(dir, "wrangler.release.json"), JSON.stringify(configFor(target), null, 2) + "\n");
   writeFileSync(join(dir, "source-commit.txt"), sha + "\n");
   return verify(dir, target, sha);
+}
+
+// The action runs from the main branch, so its own package.json holds the latest released version.
+export function checkShared(installed, latest, channel) {
+  if (installed === latest) return "Shared code is the latest version, " + latest;
+  const message = "Shared code is " + (installed ?? "not installed") + ", latest is " + latest +
+    ". Run: npm install -D https://codeload.github.com/yimsemin/subproject/tar.gz/v" + latest;
+  // An outdated app must still be able to ship an urgent fix.
+  assert(channel === "production", message);
+  return "::warning::" + message;
+}
+
+function sharedVersions() {
+  const json = (file) => JSON.parse(readFileSync(file, "utf8"));
+  return [json("package-lock.json").packages?.["node_modules/subproject"]?.version,
+    json(new URL("../../../package.json", import.meta.url)).version];
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
@@ -223,10 +241,13 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
       if (!runtimeChanged(diff.split("\0"), targetFor(env.GITHUB_REPOSITORY, own, channel))) channel = null;
     }
     writeFileSync(env.GITHUB_OUTPUT, "channel=" + (channel ?? "") + "\n", { flag: "a" });
+  } else if (action === "shared") {
+    console.log(checkShared(...sharedVersions(), env.GITHUB_REF === "refs/heads/main" ? "production" : "preview"));
   } else if (action === "package") {
     const target = targetFor(env.GITHUB_REPOSITORY, own, channelFor(env, own));
     assert.equal(execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), env.GITHUB_SHA);
+    if (own) console.log(checkShared(...sharedVersions(), channelFor(env, own)));
     const probes = pack(out, dist, target, env.GITHUB_SHA);
     console.log("Verified " + target.worker + " package: " + probes.size + " responses to compare");
-  } else throw Error("Expected select or package");
+  } else throw Error("Expected select, shared, or package");
 }

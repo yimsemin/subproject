@@ -209,13 +209,13 @@ ${blocks.join("\n")}
 `;
 }
 
+// The home page and every published app outside /tools/ (subproject-tools writes /tools/sitemap.xml).
 function sitemap() {
-  const urls = LANGS.map(
-    (lang) => `  <url>
-    <loc>${canonical(lang)}</loc>
-${LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${canonical(l)}"/>`).join("\n")}
-  </url>`,
-  );
+  const apps = listed.filter((p) => p.status === "available" && p.url?.startsWith(`${site.origin}/`) && !p.url.startsWith(`${site.origin}/tools/`))
+    .map((p) => ["ko", ...(p.linkLanguages ?? [])].map((lang) => [lang, lang === "ko" ? p.url : `${p.url}${lang}/`]));
+  const urls = [LANGS.map((lang) => [lang, canonical(lang)]), ...apps].flatMap((pages) => pages.map(([, address]) => `  <url>
+    <loc>${address}</loc>
+${pages.length === 1 ? "" : pages.map(([lang, href]) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>\n`).join("")}  </url>`));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls.join("\n")}
@@ -246,15 +246,6 @@ Diffbot omgili Webzio-Extended Timpibot ImagesiftBot img2dataset LAIONDownloader
 await writeFile(`${output}/robots.txt`, [
   "User-agent: *",
   "Allow: /",
-  "Disallow: /estipdf/",
-  "",
-  "User-agent: ChatGPT-User",
-  "User-agent: Claude-User",
-  "User-agent: Perplexity-User",
-  "User-agent: Meta-ExternalFetcher",
-  "Allow: /",
-  "Disallow: /estipdf/",
-  "Allow: /estipdf/ai-guide.md$",
   "",
   ...trainingAgents.map((agent) => `User-agent: ${agent}`),
   "Allow: /$",
