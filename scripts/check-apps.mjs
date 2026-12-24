@@ -89,5 +89,5 @@ for (const dir of dirs) {
 const { site, projects } = await loadContent();
 const missing = projects.filter(({ url }) => url?.startsWith(`${site.origin}/`) && url !== `${site.origin}/`)
   .map(({ url }) => url.slice(site.origin.length)).filter((path) => !covered.has(path));
-if (missing.length) console.log(`확인하지 못한 공개 주소: ${missing.join(", ")}`);
-if (failed) process.exit(1);
+if (missing.length) console.log(`✗ 확인하지 못한 공개 주소: ${missing.join(", ")}`);
+if (failed || missing.length) process.exit(1);
