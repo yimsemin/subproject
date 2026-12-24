@@ -10,6 +10,17 @@
 - 환경 제한과 토큰을 검증한 뒤에만 저장소 변수 `PUBLIC_DEVELOP_PREVIEW_ENABLED`, `PRODUCTION_DEPLOY_ENABLED`를 채널별로 켠다. 꺼져 있으면 실제 배포는 건너뛴다. 배포를 멈출 때는 해당 변수를 끄고, 이미 진행 중인 실행의 결과를 확인한다.
 - 동일한 홈페이지 전용 토큰을 두 환경에 넣을 수 있다. 값은 채팅이나 로그로 전달하지 않는다. 환경별 등록은 `gh secret set CLOUDFLARE_WORKER_TOKEN -R yimsemin/subproject -e public-develop-preview`와 `gh secret set CLOUDFLARE_WORKER_TOKEN -R yimsemin/subproject -e production-workers`의 대화형 입력을 사용한다. 교체 순서와 만료 영향은 [공통 정책](../../../docs/cloudflare-cutover.md#배포-정책-적용과-인계)을 따른다.
 
+## 로컬 Workers 확인
+
+저장소 루트에서 Workers 산출물을 `dist-worker/`에 빌드하고 로컬 서버를 시작한다.
+
+```sh
+npm run build:workers
+npm exec --yes --package wrangler@4.171.0 -- wrangler dev --local --ip 127.0.0.1 --port 8787
+```
+
+다른 터미널에서 `node scripts/check-workers-preview.mjs http://127.0.0.1:8787`을 실행한다. 운영 응답을 확인할 때는 운영 배포와 같은 커밋의 Workers 빌드를 사용하고 검사 주소를 `https://subproject.kr/`로 지정한다. 운영 `robots.txt`는 Cloudflare의 관리 규칙을 제외한 사이트 규칙을 비교한다.
+
 ## 실패 및 복구
 
 - 정식판은 업로드하기 전에 홈의 같은 사이트 프로젝트 링크가 모두 리디렉션 없이 열리는지 확인한다. 하나라도 실패하면 배포를 멈추므로, 해당 앱을 먼저 배포한 뒤 다시 실행한다.
