@@ -12,7 +12,7 @@
 
 ## 로컬 Workers 확인
 
-저장소 루트에서 Workers 산출물을 `dist-worker/`에 빌드하고 로컬 서버를 시작한다.
+저장소 루트에서 Workers 산출물을 `dist-worker/`에 빌드하고 로컬 서버를 시작한다. Wrangler는 [공용 배포 도구](../../../.github/actions/static-worker-release/action.yml)의 `WRANGLER_VERSION`과 같은 버전을 쓴다.
 
 ```sh
 npm run build:workers

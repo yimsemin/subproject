@@ -2,7 +2,7 @@
 
 반복되고 귀찮고 시간이 걸리는 업무를 줄이려고 만든 도구를 모았습니다. PPTX 용량 정리, 영상 변환, HWP·HWPX 변환을 설치나 로그인 없이 브라우저에서 바로 할 수 있고, 파일은 서버로 보내지 않습니다.
 
-**[subproject.kr 열기](https://subproject.kr/)** · [English](https://subproject.kr/en/) · [개발 미리보기](https://develop.subproject.workers.dev/)
+**[정식 배포](https://subproject.kr/)** · [English](https://subproject.kr/en/) · [개발 미리보기](https://develop.subproject.workers.dev/)
 
 [![필요해서 만든 작은 도구들: subProject 홈페이지 첫 화면](docs/images/home.png)](https://subproject.kr/)
 
@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | 홈페이지와 프로젝트 목록 | `src/`, `scripts/` | [작업 지침](AGENTS.md) |
 | 앱 공용 코드(언어, 테마, 보안 헤더, 검색·공유) | `shared/` | [앱 공통 기준](docs/app-standard.md) |
-| 공용 배포 도구 | `.github/actions/static-worker-release/` | [운영 지도와 배포](docs/cloudflare-cutover.md) |
+| 공용 배포 도구 | `.github/actions/static-worker-release/` | [공용 배포 도구](docs/cloudflare-cutover.md#공용-배포-도구) |
 | 공용 홈 버튼 | `src/static/_shared/launcher/` | [홈 버튼 연결법](docs/shared-launcher.md) |
 
 새 도구를 만들 때는 [저장소·주소·배포 기준](docs/tool-placement.md)부터 봅니다. 남은 일은 [로드맵](docs/roadmap.md)에 있습니다.
