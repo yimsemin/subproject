@@ -31,7 +31,7 @@ export async function embedHomeButton(host, browser, {
   try {
     await style(document);
     const { mountLauncher } = await component();
-    mountLauncher(host, () => location.href);
+    mountLauncher(host);
     if (!host.hasAttribute("data-sp-launcher-mounted") || !host.firstElementChild) return false;
 
     const sync = () => {

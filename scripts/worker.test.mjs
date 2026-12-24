@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+import { checkSharedFiles } from "../shared/files.mjs";
+import { responseHeaders } from "../shared/headers/headers.mjs";
 import worker from "../src/worker.mjs";
 
 const origin = "https://subproject.kr";
@@ -50,18 +52,15 @@ test("portfolio links pass English only to opted-in bilingual tools", async () =
   }
   const ko = links(await readFile("dist-worker/assets/index.html", "utf8"));
   const en = links(await englishHome());
-  const bilingual = ["wakeup", "simple-light", "videoready", "qr", "hwp-hwpx", "screen-clip", "scanlook", "tracktxt"].map((id) => `${origin}/tools/${id}/`);
+  const tools = ["wakeup", "simple-light", "videoready", "qr", "hwp-hwpx", "screen-clip", "scanlook", "tracktxt"];
+  const bilingual = [...tools.map((id) => `tools/${id}`), "uthabiti", "pptx", "hwpx"].map((path) => `${origin}/${path}/`);
   for (const link of bilingual) {
     assert.ok(ko.has(link), link);
     assert.ok(en.delete(`${link}en/`), link);
     ko.delete(link);
   }
-  const uthabiti = `${origin}/uthabiti/`;
-  assert.ok(ko.delete(uthabiti), "Uthabiti uses its canonical URL in Korean");
-  assert.ok(en.delete(`${uthabiti}?lang=en`), "Uthabiti has no /en/ address yet");
-  assert.ok(ko.has(`${origin}/pptx/`), "PPTX is not opted in");
   assert.deepEqual(en, ko, "all other project links must remain unchanged");
-  assert.equal((await englishHome()).match(/\?lang=/g).length, 1, "only the transitional link keeps ?lang");
+  assert.ok(!(await englishHome()).includes("?lang="), "links use language addresses");
 });
 
 const trainingAgents = `
@@ -99,24 +98,14 @@ test("training crawlers may read only the home page and /tools/", async () => {
     }
   }
   for (const agent of ["Googlebot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "Claude-User", "cohere-ai"]) {
-    assert.equal(allowed(robots, agent, "/pptx/"), true, agent);
-    assert.equal(allowed(robots, agent, "/estipdf/"), false, agent);
+    for (const path of ["/pptx/", "/estipdf/", "/estipdf/ai-guide.md"]) assert.equal(allowed(robots, agent, path), true, `${agent} ${path}`);
   }
 });
 
-test("robots restricts only mounted EstiPDF and grants a single exact guide exception", async () => {
+test("only training crawlers are restricted, and both sitemaps are listed", async () => {
   const expected = [
     "User-agent: *",
     "Allow: /",
-    "Disallow: /estipdf/",
-    "",
-    "User-agent: ChatGPT-User",
-    "User-agent: Claude-User",
-    "User-agent: Perplexity-User",
-    "User-agent: Meta-ExternalFetcher",
-    "Allow: /",
-    "Disallow: /estipdf/",
-    "Allow: /estipdf/ai-guide.md$",
     "",
     ...trainingAgents.map((agent) => `User-agent: ${agent}`),
     "Allow: /$",
@@ -134,6 +123,14 @@ test("robots restricts only mounted EstiPDF and grants a single exact guide exce
   for (const file of ["dist/robots.txt", "dist-worker/assets/robots.txt"]) {
     assert.equal(await readFile(file, "utf8"), expected, file);
   }
+});
+
+test("the sitemap lists the home page and published apps outside /tools/", async () => {
+  const xml = await readFile("dist-worker/assets/sitemap.xml", "utf8");
+  const addresses = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].slice(origin.length));
+  assert.deepEqual(addresses.sort(), ["/", "/en/", "/estipdf/", "/hwpx/", "/hwpx/en/", "/pptx/", "/pptx/en/", "/uthabiti/", "/uthabiti/en/"]);
+  assert(xml.includes(`hreflang="en" href="${origin}/pptx/en/"`));
+  assert(!xml.includes(`href="${origin}/estipdf/`), "a page in one language has no alternates");
 });
 
 test("the old bare tools index goes home, not the individual mounts", () => {
@@ -154,7 +151,8 @@ test("published Korean and English homes offer one accessible appearance picker"
   ], [await englishHome(), "Appearance", "한국어"]];
   for (const [html, label, language] of pages) {
     const header = html.match(/<header class="site-header">([\s\S]*?)<\/header>/)?.[1] ?? "";
-    assert.match(header, new RegExp('aria-label="' + label + '" data-theme-preference hidden'));
+    assert.match(header, new RegExp('class="sp-tool-preferences"><select aria-label="' + label + '" data-sp-tool-theme hidden'));
+    assert(html.indexOf("/subproject/preferences.js") < html.indexOf("<body>"), "the theme is applied before the page is drawn");
     assert.match(header, new RegExp('>' + language + "</a>"));
     if (language === "한국어") assert.match(header, /<a class="lang" href="\/"/);
     assert.deepEqual([...header.matchAll(/<option value="([^"]+)"/g)].map((match) => match[1]), ["system", "light", "dark"]);
@@ -163,48 +161,29 @@ test("published Korean and English homes offer one accessible appearance picker"
   }
 });
 
-test("appearance shares the documented preference, follows system, and degrades without storage", async () => {
+test("the home logo follows the shared theme and keeps the system choice without it", async () => {
   const source = await readFile("dist-worker/assets/filter.js", "utf8");
-  function run(initial, blocked = false) {
-    const attributes = {};
-    const logo = {};
-    let change, onStorage;
-    const picker = { hidden: true, addEventListener: (name, action) => { assert.equal(name, "change"); change = action; } };
-    const writes = [];
-    const storage = {
-      getItem: (key) => { assert.equal(key, "subproject.theme"); if (blocked) throw Error("blocked"); return initial; },
-      setItem: (...entry) => { if (blocked) throw Error("blocked"); writes.push(entry); },
-    };
-    runInNewContext(source, {
-      document: { documentElement: { dataset: attributes }, querySelectorAll: () => [],
-        querySelector: (selector) => selector === "[data-theme-preference]" ? picker : logo },
-      window: { localStorage: storage, addEventListener: (name, action) => { assert.equal(name, "storage"); onStorage = action; } },
-    });
-    return { attributes, logo, picker, writes,
-      choose(value) { picker.value = value; change(); },
-      storageEvent(key, value, area = storage) { onStorage({ key, newValue: value, storageArea: area }); } };
+  function run(subProjectTheme) {
+    const logo = { media: "(prefers-color-scheme: dark)" };
+    runInNewContext(source, { subProjectTheme, document: { querySelectorAll: () => [], querySelector: () => logo } });
+    return logo;
   }
-  const site = run("dark");
-  assert.equal(site.picker.hidden, false);
-  assert.equal(site.attributes.theme, "dark");
-  assert.equal(site.logo.media, "all");
-  assert.deepEqual(site.writes, []);
-  site.choose("light");
-  assert.equal(site.attributes.theme, "light");
-  assert.equal(site.logo.media, "not all");
-  assert.deepEqual(site.writes, [["subproject.theme", "light"]]);
-  site.storageEvent("other.key", "dark");
-  site.storageEvent("subproject.theme", "dark", {});
-  assert.equal(site.attributes.theme, "light");
-  site.storageEvent("subproject.theme", "system");
-  assert.equal(site.attributes.theme, undefined);
-  assert.equal(site.logo.media, "(prefers-color-scheme: dark)");
-  site.storageEvent("subproject.theme", "dark");
-  site.storageEvent(null, null);
-  assert.equal(site.picker.value, "system");
-  const blocked = run(null, true);
-  assert.equal(blocked.picker.value, "system");
-  blocked.choose("dark");
-  assert.equal(blocked.attributes.theme, "dark");
-  assert.deepEqual(blocked.writes, []);
+  let change;
+  const logo = run({ current: () => "dark", onChange: (listener) => { change = listener; } });
+  assert.equal(logo.media, "all");
+  change("light");
+  assert.equal(logo.media, "not all");
+  assert.equal(run(undefined).media, "(prefers-color-scheme: dark)");
+});
+
+test("the home page ships the shared code and shared security headers", async () => {
+  checkSharedFiles("dist-worker/assets");
+  for (const html of [await readFile("dist-worker/assets/index.html", "utf8"), await englishHome()]) {
+    assert(html.indexOf('src="/subproject/language.js" data-languages="ko en"') < html.indexOf("/style.css"));
+  }
+  // An unknown address must not be rewritten to a language address.
+  assert.doesNotMatch(await readFile("dist-worker/assets/404.html", "utf8"), /language\.js/);
+  const headers = await readFile("dist-worker/assets/_headers", "utf8");
+  for (const [name, value] of Object.entries(responseHeaders())) assert(headers.includes(`\n  ${name}: ${value}\n`), name);
+  assert.match(headers, /Cache-Control: public, max-age=0, must-revalidate/);
 });

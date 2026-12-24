@@ -30,9 +30,9 @@ export function uploadedVersion(records) {
 
 export function homepageProbeInputs(readAsset) {
   const paths = [
-    "/style.css", "/filter.js", "/favicon.png",
+    "/style.css", "/filter.js", "/favicon.png", "/og-image.png", "/og-image-en.png",
     "/_shared/launcher/v2.css", "/_shared/launcher/v2.js", "/_shared/launcher/embed-v2.js",
-    "/_shared/preferences/v1.js", "/_shared/preferences/portal.js",
+    "/subproject/language.js", "/subproject/preferences.js", "/subproject/preferences.css",
   ];
   return new Map([
     ["/", readAsset("index.html")], ["/en/", readAsset("en/index.html")],

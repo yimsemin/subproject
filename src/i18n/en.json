@@ -1,7 +1,10 @@
 {
   "htmlLang": "en",
   "siteName": "subProject",
-  "metaTitle": "subProject · Work Tools and AI Agent Automation",
+  "ogLocale": "en_US",
+  "shareImage": "og-image-en.png",
+  "shareImageAlt": "subProject work tools and AI agent automation",
+  "metaTitle": "Work Tools and AI Agent Automation | subProject",
   "metaDescription": "RAT → CAT. Clever Automation Tools that take care of Repetitive, Annoying, and Time-consuming work.",
   "skip": "Skip to content",
   "title": "Small tools I built because I needed them",

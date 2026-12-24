@@ -1,5 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { checkPage } from "../shared/search/page.mjs";
 import { LANGS, loadContent } from "./content.mjs";
 
 const { site, projects } = await loadContent();
@@ -13,6 +14,9 @@ for (const [lang, page] of [...LANGS.map((lang) => [lang, lang === "ko" ? "dist/
   const html = await readFile(page, "utf8");
   if (lang) {
     if (!html.includes(`<html lang="${lang}">`)) fail(`${page}: html lang`);
+    try {
+      checkPage(html, { root: `${site.origin}/`, language: lang, where: page, read: (file) => readFileSync(`dist/${file}`) });
+    } catch (error) { fail(error.message); }
     if (html.split('class="project" data-category=').length - 1 !== listed.length) fail(`${page}: 프로젝트 수가 listed와 다릅니다`);
     const [mainGroup, toolsGroup, ...rest] = html.split("data-project-group").slice(1);
     const toolCount = listed.filter((p) => p.url?.startsWith(`${site.origin}/tools/`)).length;

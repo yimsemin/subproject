@@ -2,7 +2,7 @@ name: Subproject static Worker release
 description: Build or publish an approved static Worker artifact from the owning repository.
 inputs:
   mode:
-    description: select, package, or publish
+    description: select, shared, package, wrangler, or publish
     required: true
   config:
     description: Repository-owned settings file, such as scripts/release.config.mjs
@@ -14,7 +14,7 @@ inputs:
     description: Package directory
     default: ""
   wrangler:
-    description: Pinned Wrangler executable for publishing
+    description: Wrangler executable for publishing. Leave empty to use the one installed by the wrangler mode
     default: ""
 outputs:
   channel:
@@ -31,11 +31,18 @@ runs:
         RELEASE_DIST: ${{ inputs.dist }}
         RELEASE_DIRECTORY: ${{ inputs.directory }}
         RELEASE_WRANGLER: ${{ inputs.wrangler }}
+        WRANGLER_VERSION: 4.171.0
       run: |
         set -euo pipefail
+        cli="$RUNNER_TEMP/cf-cli"
         case "$RELEASE_MODE" in
           select) node "$GITHUB_ACTION_PATH/package.mjs" select "$RELEASE_CONFIG" ;;
+          shared) node "$GITHUB_ACTION_PATH/package.mjs" shared "" ;;
           package) node "$GITHUB_ACTION_PATH/package.mjs" package "$RELEASE_CONFIG" "$RELEASE_DIST" "$RELEASE_DIRECTORY" ;;
-          publish) node "$GITHUB_ACTION_PATH/publish.mjs" "$RELEASE_DIRECTORY" "$RELEASE_WRANGLER" "$RELEASE_CONFIG" ;;
+          # Installed in its own step so that package scripts never see the deployment credentials.
+          wrangler)
+            test -z "${CLOUDFLARE_API_TOKEN:-}"
+            npm install --prefix "$cli" --no-audit --no-fund --save-exact "wrangler@$WRANGLER_VERSION" ;;
+          publish) node "$GITHUB_ACTION_PATH/publish.mjs" "$RELEASE_DIRECTORY" "${RELEASE_WRANGLER:-$cli/node_modules/.bin/wrangler}" "$RELEASE_CONFIG" ;;
           *) exit 2 ;;
         esac
