@@ -28,6 +28,7 @@
 </header>
 ```
 
+- 테마는 버튼 3개로 보이고, 폭 480px 이하에서는 현재 테마 아이콘 버튼 하나와 메뉴로 바뀝니다. 언어는 항상 버튼 하나와 메뉴입니다.
 - 아이콘 버튼은 `<sp-preference>`의 Shadow DOM에 있어 앱의 `button` 같은 CSS 규칙이 적용되지 않습니다. 높이는 44px이며, 색만 `--sp-pref-fg`, `--sp-pref-border`, `--sp-pref-bg`, `--sp-pref-accent`로 앱에 맞춥니다.
 - 캔버스처럼 CSS로 다시 그려지지 않는 화면은 `globalThis.subProjectTheme?.onChange((theme) => …)`에서 다시 그립니다. 현재 밝기는 `current()`로 읽습니다.
 - 공용 코드는 빌드 결과에만 연결됩니다. 소스를 바로 여는 개발 서버에서는 `subProjectTheme`이 없으므로 라이트로 동작해야 합니다.

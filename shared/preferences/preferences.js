@@ -104,14 +104,14 @@
       --bg: var(--sp-pref-bg, var(--panel-control, var(--control, var(--input-bg, var(--surface, Canvas)))));
       --accent-color: var(--sp-pref-accent, var(--accent, Highlight)); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    .theme, .language-button, .menu { border: 1px solid var(--edge); background: var(--bg); color: var(--fg); }
+    .theme, .picker-button, .menu { border: 1px solid var(--edge); background: var(--bg); color: var(--fg); }
     button { display: grid; place-items: center; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
     .theme { display: flex; gap: 2px; block-size: var(--size); padding: 3px; border-radius: 10px; }
     .theme button { inline-size: 36px; border-radius: 7px; color: color-mix(in srgb, var(--fg) 62%, transparent); }
     .theme button:not([aria-pressed="true"]):hover { color: var(--fg); }
     .theme button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent-color) 16%, transparent); color: var(--accent-color); }
-    .language { position: relative; }
-    .language-button { inline-size: var(--size); block-size: var(--size); border-radius: 10px; }
+    .picker { position: relative; }
+    .picker-button { inline-size: var(--size); block-size: var(--size); border-radius: 10px; }
     svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: 20; min-inline-size: 150px;
       padding: 4px; border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 16%); }
@@ -122,10 +122,16 @@
     .menu button[aria-checked="false"] svg { visibility: hidden; }
     .menu button[aria-checked="true"] { color: var(--accent-color); }
     button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+    /* 좁은 화면에서는 테마도 버튼 하나와 메뉴로 줄여 앱 이름과 한 줄에 놓는다. */
+    .theme + .picker { display: none; }
+    @media (max-width: 480px) {
+      .theme { display: none; }
+      .theme + .picker { display: block; }
+    }
   `;
   let sheet;
   // 선택 상자 뒤에 격리 영역을 만들고 컨트롤을 넣는다.
-  const isolate = (select, control) => {
+  const isolate = (select, ...controls) => {
     if (!sheet) {
       sheet = new CSSStyleSheet();
       sheet.replaceSync(styles);
@@ -133,7 +139,7 @@
     const host = make("sp-preference");
     const shadow = host.attachShadow({ mode: "open" });
     shadow.adoptedStyleSheets = [sheet];
-    shadow.append(control);
+    shadow.append(...controls);
     // 바깥에서는 누른 버튼이 보이지 않으므로, 버튼을 누르는 키가 앱 단축키까지 가지 않게 한다.
     shadow.addEventListener("keydown", (event) => {
       if (event.key === " " || event.key === "Enter") event.stopPropagation();
@@ -162,8 +168,10 @@
       return { value, button };
     });
     group.append(...controls.map(({ button }) => button));
-    isolate(select, group);
+    const picker = createPicker(select, (value) => value);
+    isolate(select, group, picker.element);
     function render() {
+      picker.render();
       group.setAttribute("aria-label", labelOf(select));
       for (const { value, button } of controls) {
         const label = [...select.options].find((option) => option.value === value)?.textContent ?? "";
@@ -175,12 +183,12 @@
     attach(select, render);
   }
 
-  function mountLanguageControl(select) {
-    const wrap = make("div", { class: "language" });
-    const trigger = make("button", { type: "button", class: "language-button", "aria-haspopup": "menu", "aria-expanded": "false" }, icon("language"));
+  // 버튼 하나와 선택 메뉴. iconOf는 현재 값에 맞는 버튼 아이콘 이름을 돌려준다.
+  function createPicker(select, iconOf) {
+    const wrap = make("div", { class: "picker" });
+    const trigger = make("button", { type: "button", class: "picker-button", "aria-haspopup": "menu", "aria-expanded": "false" });
     const menu = make("div", { class: "menu", role: "menu", hidden: "" });
     wrap.append(trigger, menu);
-    isolate(select, wrap);
     const items = () => [...menu.querySelectorAll("button")];
     function close(refocus) {
       if (menu.hidden) return;
@@ -197,6 +205,7 @@
       const current = select.selectedOptions[0]?.textContent ?? "";
       trigger.setAttribute("aria-label", `${labelOf(select)}: ${current}`);
       trigger.title = current;
+      trigger.replaceChildren(icon(iconOf(select.value)));
       menu.setAttribute("aria-label", labelOf(select));
       menu.replaceChildren(...[...select.options].map((option) => {
         const checked = option.value === select.value;
@@ -227,7 +236,13 @@
       else if (!event.composedPath().includes(wrap)) close(false);
     };
     document.addEventListener("pointerdown", outside);
-    attach(select, render);
+    return { element: wrap, render };
+  }
+
+  function mountLanguageControl(select) {
+    const picker = createPicker(select, () => "language");
+    isolate(select, picker.element);
+    attach(select, picker.render);
   }
 
   const controlSelector = ".sp-tool-preferences select:is([data-sp-tool-theme], [data-sp-tool-language]):not([data-sp-enhanced])";
