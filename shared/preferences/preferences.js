@@ -97,19 +97,14 @@
     new MutationObserver(render).observe(select, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["aria-label"] });
   };
   const labelOf = (select) => select.getAttribute("aria-label") ?? "";
-  // 높이는 --size 하나로 정하고 테마 묶음 안의 버튼은 남는 높이를 채운다.
   const styles = `
     :host { display: block; flex: none; --size: 44px; --fg: var(--sp-pref-fg, var(--text, CanvasText));
       --edge: var(--sp-pref-border, var(--panel-border, var(--border, var(--line, ButtonBorder))));
       --bg: var(--sp-pref-bg, var(--panel-control, var(--control, var(--input-bg, var(--surface, Canvas)))));
       --accent-color: var(--sp-pref-accent, var(--accent, Highlight)); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    .theme, .picker-button, .menu { border: 1px solid var(--edge); background: var(--bg); color: var(--fg); }
+    .picker-button, .menu { border: 1px solid var(--edge); background: var(--bg); color: var(--fg); }
     button { display: grid; place-items: center; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-    .theme { display: flex; gap: 2px; block-size: var(--size); padding: 3px; border-radius: 10px; }
-    .theme button { inline-size: 36px; border-radius: 7px; color: color-mix(in srgb, var(--fg) 62%, transparent); }
-    .theme button:not([aria-pressed="true"]):hover { color: var(--fg); }
-    .theme button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent-color) 16%, transparent); color: var(--accent-color); }
     .picker { position: relative; }
     .picker-button { inline-size: var(--size); block-size: var(--size); border-radius: 10px; }
     svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -122,16 +117,10 @@
     .menu button[aria-checked="false"] svg { visibility: hidden; }
     .menu button[aria-checked="true"] { color: var(--accent-color); }
     button:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
-    /* 좁은 화면에서는 테마도 버튼 하나와 메뉴로 줄여 앱 이름과 한 줄에 놓는다. */
-    .theme + .picker { display: none; }
-    @media (max-width: 480px) {
-      .theme { display: none; }
-      .theme + .picker { display: block; }
-    }
   `;
   let sheet;
   // 선택 상자 뒤에 격리 영역을 만들고 컨트롤을 넣는다.
-  const isolate = (select, ...controls) => {
+  const isolate = (select, control) => {
     if (!sheet) {
       sheet = new CSSStyleSheet();
       sheet.replaceSync(styles);
@@ -139,7 +128,7 @@
     const host = make("sp-preference");
     const shadow = host.attachShadow({ mode: "open" });
     shadow.adoptedStyleSheets = [sheet];
-    shadow.append(...controls);
+    shadow.append(control);
     // 바깥에서는 누른 버튼이 보이지 않으므로, 버튼을 누르는 키가 앱 단축키까지 가지 않게 한다.
     shadow.addEventListener("keydown", (event) => {
       if (event.key === " " || event.key === "Enter") event.stopPropagation();
@@ -160,35 +149,13 @@
     select.dispatchEvent(new Event("change", { bubbles: true }));
   };
 
-  function mountThemeControl(select) {
-    const group = make("div", { class: "theme", role: "group" });
-    const controls = [...select.options].map(({ value }) => {
-      const button = make("button", { type: "button" }, icon(value));
-      button.addEventListener("click", () => choose(select, value));
-      return { value, button };
-    });
-    group.append(...controls.map(({ button }) => button));
-    const picker = createPicker(select, (value) => value);
-    isolate(select, group, picker.element);
-    function render() {
-      picker.render();
-      group.setAttribute("aria-label", labelOf(select));
-      for (const { value, button } of controls) {
-        const label = [...select.options].find((option) => option.value === value)?.textContent ?? "";
-        button.setAttribute("aria-label", label);
-        button.title = label;
-        button.setAttribute("aria-pressed", String(value === select.value));
-      }
-    }
-    attach(select, render);
-  }
-
   // 버튼 하나와 선택 메뉴. iconOf는 현재 값에 맞는 버튼 아이콘 이름을 돌려준다.
-  function createPicker(select, iconOf) {
+  function mountPicker(select, iconOf) {
     const wrap = make("div", { class: "picker" });
     const trigger = make("button", { type: "button", class: "picker-button", "aria-haspopup": "menu", "aria-expanded": "false" });
     const menu = make("div", { class: "menu", role: "menu", hidden: "" });
     wrap.append(trigger, menu);
+    isolate(select, wrap);
     const items = () => [...menu.querySelectorAll("button")];
     function close(refocus) {
       if (menu.hidden) return;
@@ -236,13 +203,7 @@
       else if (!event.composedPath().includes(wrap)) close(false);
     };
     document.addEventListener("pointerdown", outside);
-    return { element: wrap, render };
-  }
-
-  function mountLanguageControl(select) {
-    const picker = createPicker(select, () => "language");
-    isolate(select, picker.element);
-    attach(select, picker.render);
+    attach(select, render);
   }
 
   const controlSelector = ".sp-tool-preferences select:is([data-sp-tool-theme], [data-sp-tool-language]):not([data-sp-enhanced])";
@@ -250,10 +211,10 @@
     if (select.hasAttribute("data-sp-enhanced")) return;
     if (select.hasAttribute("data-sp-tool-theme")) {
       if (globalThis.subProjectTheme) select.value = globalThis.subProjectTheme.preference();
-      mountThemeControl(select);
+      mountPicker(select, (value) => value);
     } else {
       if (globalThis.subProjectLanguage) select.value = globalThis.subProjectLanguage.current();
-      mountLanguageControl(select);
+      mountPicker(select, () => "language");
     }
   }
 

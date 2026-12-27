@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+## 0.5.3
+
+### Changed
+- **테마 버튼.** 모든 화면 폭에서 테마가 버튼 하나와 메뉴로 보입니다. 설정 묶음의 폭은 96px입니다. 테스트에서 `.language-button`으로 언어 버튼을 찾던 앱은 `[data-sp-tool-language] + sp-preference .picker-button`을 씁니다.
+
 ## 0.5.2
 
 ### Changed
