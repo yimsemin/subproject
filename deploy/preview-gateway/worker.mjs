@@ -7,6 +7,7 @@ const routes = [
   { path: "/uthabiti/", upstream: "https://develop-dwam-uthabiti.subproject.workers.dev" },
   { path: "/blockplan/", upstream: "https://develop-nick-blockplan.subproject.workers.dev" },
   { path: "/estipdf/", upstream: "https://develop-wade-estipdf.subproject.workers.dev" },
+  { path: "/workload-balance/", upstream: "https://develop-dabs-workload-balance.subproject.workers.dev" },
   { path: "/tools/tracktxt/", upstream: "https://develop-hagg-subproject-tracktxt.subproject.workers.dev" },
 ];
 const aggregateTools = "https://develop-pwns-subproject-tools.subproject.workers.dev";
