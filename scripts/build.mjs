@@ -1,7 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { CATEGORIES, LANGS, loadContent } from "./content.mjs";
 import { icons } from "./icons.mjs";
-import { buildLauncherData } from "./launcher-data.mjs";
 import { copySharedFiles } from "../shared/files.mjs";
 import { headersFile } from "../shared/headers/headers.mjs";
 
@@ -234,7 +233,6 @@ await rm(workers ? "dist-worker" : "dist", { recursive: true, force: true });
 await cp("src/static", output, { recursive: true });
 copySharedFiles(output);
 await writeFile(`${output}/_headers`, headersFile("/", { headers: { "Cache-Control": "public, max-age=0, must-revalidate" } }));
-await buildLauncherData(output, projects);
 for (const lang of LANGS) {
   const dir = lang === "ko" ? output : `${output}/${lang}`;
   await mkdir(dir, { recursive: true });
@@ -258,7 +256,6 @@ await writeFile(`${output}/robots.txt`, [
   ...trainingAgents.map((agent) => `User-agent: ${agent}`),
   "Allow: /$",
   "Allow: /en/$",
-  "Allow: /?lang=",
   "Allow: /tools/",
   "Allow: /robots.txt",
   "Allow: /sitemap.xml",

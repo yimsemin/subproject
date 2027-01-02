@@ -11,8 +11,6 @@ const cases = [
   ["/", 200, "index.html", "text/html"],
   ["/en/", 200, "en/index.html", "text/html"],
   ["/en/?utm_source=preview&x=1", 200, "en/index.html", "text/html"],
-  ["/?lang=fr", 200, "index.html", "text/html"],
-  ["/?lang=en&lang=ko", 200, "index.html", "text/html"],
   ["/", 200, "index.html", "text/html"],
   ["/sitemap.xml", 200, "sitemap.xml", "xml"],
   ["/robots.txt", 200, "robots.txt", "text/plain"],
@@ -25,9 +23,6 @@ const cases = [
   ["/_shared/launcher/v2.css", 200, "_shared/launcher/v2.css", "text/css"],
   ["/_shared/launcher/v2.js", 200, "_shared/launcher/v2.js", "javascript"],
   ["/_shared/launcher/embed-v2.js", 200, "_shared/launcher/embed-v2.js", "javascript"],
-  ["/_shared/launcher/v1.css", 200, "_shared/launcher/v1.css", "text/css"],
-  ["/_shared/launcher/v1.js", 200, "_shared/launcher/v1.js", "javascript"],
-  ["/_shared/launcher/tools-v1.json", 200, "_shared/launcher/tools-v1.json", "application/json"],
   ["/favicon.png", 200, "favicon.png", "image/png"],
   ["/__missing_preview_route__/another/", 404, "404.html", "text/html"],
   ["/localized.mjs", 404, "404.html", "text/html"],
@@ -66,7 +61,6 @@ for (const [path, status, file, type] of cases) {
     assert.ok(body.includes(`hreflang="en" href="${expectedCanonical}"`), path);
   } else if (file === "sitemap.xml") {
     assert.ok(body.includes(`<loc>${expectedCanonical}</loc>`), path);
-    assert.ok(!body.includes("?lang="), path);
   }
   console.log(`OK ${status} ${path}`);
 }
@@ -79,18 +73,14 @@ for (const path of ["/en", "/en/index", "/en/index.html"]) {
   console.log(`OK ${path} → /en/`);
 }
 
-for (const path of ["/", "/tools"]) {
-  const response = await get(`${path}?utm_source=preview&lang=en&x=one&x=two`);
-  assert.equal(response.status, 302, path);
-  const location = new URL(response.headers.get("location"), base);
-  assert.equal(location.origin, base.origin, path);
-  assert.equal(location.pathname + location.search, "/en/?utm_source=preview&x=one&x=two", path);
-  assert.equal(response.headers.get("cache-control"), "no-store", path);
-  console.log(`OK ${path}?lang=en → /en/ with other parameters preserved`);
-}
+const tools = await get("/tools?x=one&x=two");
+assert.equal(tools.status, 302, "/tools");
+assert.equal(tools.headers.get("location"), "/?x=one&x=two");
+assert.equal(tools.headers.get("cache-control"), "no-store");
+console.log("OK /tools → /");
 
-for (const path of ["/pptx", "/hwpx", "/blockplan", "/estipdf", "/uthabiti"]) {
-  const query = "?lang=en&tag=1&tag=2";
+for (const path of ["/pptx", "/hwpx", "/estipdf", "/uthabiti"]) {
+  const query = "?tag=1&tag=2";
   for (const method of ["GET", "HEAD"]) {
     const response = await get(path + query, method);
     assert.equal(response.status, 307, `${method} ${path}`);

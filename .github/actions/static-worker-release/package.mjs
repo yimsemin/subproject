@@ -31,17 +31,8 @@ const presets = {
 //   queries                    extra page URLs to compare
 //   checks                     { path, status, headers } responses under the mount path
 //   channels                   { preview, production } settings that differ by channel
-// BlockPlan has no settings file of its own yet, so the shared app standard is not applied to it.
-const apps = new Map([
-  ["yimsemin/blockplan", {
-    worker: "blockplan", mount: "/blockplan/", preview: "https://develop-nick-blockplan.subproject.workers.dev",
-    required: [/^topdesign\.html$/],
-  }],
-]);
-
 function appFor(repo, own) {
-  if (!own) return apps.get(repo?.toLowerCase());
-  return own.repository?.toLowerCase() === repo?.toLowerCase() ? own : undefined;
+  return own?.repository?.toLowerCase() === repo?.toLowerCase() ? own : undefined;
 }
 
 export async function loadConfig(file) {
@@ -56,11 +47,9 @@ export function targetFor(repo, own, channel) {
   assert.match(target.worker, /^[a-z0-9-]+$/);
   assert.match(target.mount, /^\/(?:[a-z0-9-]+\/)+$/);
   assert.match(target.preview, /^https:\/\/[a-z0-9-]+\.subproject\.workers\.dev$/);
-  if (own) {
-    assert(target.languages, "languages is required");
-    target.security ??= {};
-  }
-  return { ...target, slug: target.mount.slice(1, -1), pageHeaders: target.security && responseHeaders(target.security) };
+  assert(target.languages, "languages is required");
+  target.security ??= {};
+  return { ...target, slug: target.mount.slice(1, -1), pageHeaders: responseHeaders(target.security) };
 }
 
 export function channelFor({ GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_REPOSITORY: repo }, own) {
@@ -215,13 +204,11 @@ export function pack(dir, dist, target, sha, installed) {
 }
 
 // The action runs from the main branch, so its own package.json holds the latest released version.
-export function checkShared(installed, latest, channel) {
+export function checkShared(installed, latest) {
   if (installed === latest) return "Shared code is the latest version, " + latest;
-  const message = "Shared code is " + (installed ?? "not installed") + ", latest is " + latest +
+  // A newer release never blocks an app; it updates when its owner chooses to.
+  return "::warning::Shared code is " + (installed ?? "not installed") + ", latest is " + latest +
     ". Run: npm install -D https://codeload.github.com/yimsemin/subproject/tar.gz/v" + latest;
-  // An outdated app must still be able to ship an urgent fix.
-  assert(channel === "production", message);
-  return "::warning::" + message;
 }
 
 function sharedVersions() {
@@ -244,11 +231,11 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     }
     writeFileSync(env.GITHUB_OUTPUT, "channel=" + (channel ?? "") + "\n", { flag: "a" });
   } else if (action === "shared") {
-    console.log(checkShared(...sharedVersions(), env.GITHUB_REF === "refs/heads/main" ? "production" : "preview"));
+    console.log(checkShared(...sharedVersions()));
   } else if (action === "package") {
     const target = targetFor(env.GITHUB_REPOSITORY, own, channelFor(env, own));
     assert.equal(execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(), env.GITHUB_SHA);
-    if (own) console.log(checkShared(...sharedVersions(), channelFor(env, own)));
+    console.log(checkShared(...sharedVersions()));
     const probes = pack(out, dist, target, env.GITHUB_SHA, resolve("node_modules/subproject"));
     console.log("Verified " + target.worker + " package: " + probes.size + " responses to compare");
   } else throw Error("Expected select, shared, or package");

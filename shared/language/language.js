@@ -13,22 +13,20 @@
     try { return localStorage.getItem(key); } catch { return null; }
   };
   const save = (language) => {
-    try { localStorage.setItem(KEY, language); return true; } catch { return false; /* 주소가 선택을 유지한다. */ }
+    try { localStorage.setItem(KEY, language); } catch { /* 주소가 선택을 유지한다. */ }
   };
   const folderOf = (url) => url.pathname.startsWith(root)
     ? /^([a-z]{2})\/(?:index\.html)?$/.exec(url.pathname.slice(root.length))?.[1] ?? null : null;
   const address = (url, language) => {
     const next = new URL(url);
     next.pathname = root + (language === DEFAULT && folderOf(url) !== language ? "" : language + "/");
-    next.searchParams.delete("lang");
     return next;
   };
 
   const url = new URL(location.href);
-  // ?lang=은 예전에 공유한 링크를 언어 주소로 옮길 때만 읽는다.
-  const linked = url.searchParams.getAll("lang");
-  const explicit = [linked.length === 1 ? linked[0] : null, folderOf(url)].find((value) => SITE.includes(value));
-  const saved = Boolean(explicit) && save(explicit);
+  const folder = folderOf(url);
+  const explicit = SITE.includes(folder) ? folder : null;
+  if (explicit) save(explicit);
   // 공용 저장값이 생기기 전에 앱이 따로 기억한 언어는 한 번만 이어받는다.
   const stored = [read(KEY), script.dataset.legacyKey ? read(script.dataset.legacyKey) : null]
     .find((value) => SITE.includes(value));
@@ -37,8 +35,7 @@
     const next = address(url, requested);
     if (next.href !== url.href) {
       if (document.documentElement.lang !== requested) location.replace(next);
-      // 저장하지 못한 한국어 선택은 주소에 남겨 다음에 열 때도 따른다.
-      else if (saved || !linked.length || explicit !== DEFAULT) history.replaceState(history.state, "", next);
+      else history.replaceState(history.state, "", next);
     }
   }
 
