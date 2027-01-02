@@ -14,7 +14,8 @@
       "/pptx",
       "/hwpx",
       "/estipdf",
-      "/uthabiti"
+      "/uthabiti",
+      "/workload-balance"
     ]
   },
   "main": "src/worker.mjs"

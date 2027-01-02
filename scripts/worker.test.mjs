@@ -16,7 +16,7 @@ const englishHome = () => readFile("dist-worker/assets/en/index.html", "utf8");
 
 test("only exact mount roots get a temporary slash-preserving redirect", async () => {
   const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
-  for (const path of ["/pptx", "/hwpx", "/estipdf", "/uthabiti"]) {
+  for (const path of ["/pptx", "/hwpx", "/estipdf", "/uthabiti", "/workload-balance"]) {
     assert.ok(config.assets.run_worker_first.includes(path), "Asset routing must invoke the Worker for " + path);
     for (const method of ["GET", "HEAD"]) {
       const response = worker.fetch(request(`${path}?x=1&x=2`, method), env);
@@ -112,7 +112,7 @@ test("only training crawlers are restricted, and both sitemaps are listed", asyn
 test("the sitemap lists the home page and published apps outside /tools/", async () => {
   const xml = await readFile("dist-worker/assets/sitemap.xml", "utf8");
   const addresses = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].slice(origin.length));
-  assert.deepEqual(addresses.sort(), ["/", "/en/", "/estipdf/", "/hwpx/", "/hwpx/en/", "/pptx/", "/pptx/en/", "/uthabiti/", "/uthabiti/en/"]);
+  assert.deepEqual(addresses.sort(), ["/", "/en/", "/estipdf/", "/hwpx/", "/hwpx/en/", "/pptx/", "/pptx/en/", "/uthabiti/", "/uthabiti/en/", "/workload-balance/"]);
   assert(xml.includes(`hreflang="en" href="${origin}/pptx/en/"`));
   assert(!xml.includes(`href="${origin}/estipdf/`), "a page in one language has no alternates");
 });
