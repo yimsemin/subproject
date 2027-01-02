@@ -103,7 +103,7 @@ test("missing translations stop the build before any page is written", (t) => {
 });
 
 const script = readFileSync(new URL("language.js", import.meta.url), "utf8");
-function visit(href, { lang = "ko", saved = {}, blocked = false, readOnly = false, legacyKey, links = [], choices = [], languages = "ko en", root = url } = {}) {
+function visit(href, { lang = "ko", saved = {}, blocked = false, legacyKey, links = [], choices = [], languages = "ko en", root = url } = {}) {
   const store = new Map(Object.entries(saved));
   const state = { replaced: null };
   const location = { href, replace(next) { state.replaced = String(next); } };
@@ -122,10 +122,7 @@ function visit(href, { lang = "ko", saved = {}, blocked = false, readOnly = fals
     },
     get localStorage() {
       if (blocked) throw Error("blocked");
-      return { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => {
-        if (readOnly) throw Error("full");
-        store.set(key, value);
-      } };
+      return { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => { store.set(key, value); } };
     },
   };
   vm.runInNewContext(script, context);
@@ -137,9 +134,6 @@ function visit(href, { lang = "ko", saved = {}, blocked = false, readOnly = fals
 test("the address decides first, then the shared choice, then an app's old choice", () => {
   assert.equal(visit(url).state.replaced, null);
   assert.equal(visit(url + "?x=1#h", { saved: { "subproject.lang": "en" } }).state.replaced, url + "en/?x=1#h");
-  assert.equal(visit(url + "?lang=en&x=1#h").state.replaced, url + "en/?x=1#h");
-  assert.equal(visit(url + "en/?lang=ko", { lang: "en" }).state.replaced, url);
-  assert.equal(visit(url + "?lang=en&lang=ko").state.replaced, null);
   const korean = visit(url + "ko/", { saved: { "subproject.lang": "en" } });
   assert.equal(korean.state.replaced, null);
   assert.equal(korean.store.get("subproject.lang"), "ko");
@@ -197,17 +191,6 @@ test("the home page moves to the saved language and saves a choice before leavin
     english.store.set("subproject.lang", "en");
     english.events[type]();
     assert.equal(english.store.get("subproject.lang"), "ko", type);
-  }
-  assert.equal(open(home + "en/?lang=ko", { lang: "en" }).state.replaced, home);
-  assert.equal(open(home + "?lang=ko&tag=a").location.href, home + "?tag=a");
-});
-
-test("a Korean choice that cannot be saved stays in the address", () => {
-  const saved = { "subproject.lang": "en" };
-  for (const options of [{ saved, readOnly: true }, { blocked: true }]) {
-    const page = visit(url + "?lang=ko#h", options);
-    assert.equal(page.state.replaced, null);
-    assert.equal(page.location.href, url + "?lang=ko#h");
   }
 });
 

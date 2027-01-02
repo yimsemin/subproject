@@ -8,7 +8,7 @@ const reject = () => assert.fail("Unexpected upstream call");
 const request = (path, init) => new Request(root + path, init);
 
 test("home and shared assets use only the homepage develop preview", async () => {
-  for (const path of ["/", "/en/", "/?lang=en", "/style.css", "/_shared/launcher/v2.js",
+  for (const path of ["/", "/en/", "/style.css", "/_shared/launcher/v2.js",
     "/og-image.png", "/og-image-en.png", "/subproject/language.js", "/subproject/preferences.js", "/subproject/preferences.css"]) {
     const page = await routePreview(request(path), (url) => {
       assert.equal(url.href, "https://develop-grim-subproject.subproject.workers.dev" + path);
@@ -18,15 +18,12 @@ test("home and shared assets use only the homepage develop preview", async () =>
     assert.equal(page.headers.get("x-robots-tag"), "noindex");
   }
   assert.equal((await routePreview(request("/en?x=1"), reject)).headers.get("location"), "/en/?x=1");
-  assert.equal((await routePreview(request("/tools/?lang=en&x=1"), reject)).headers.get("location"), "/en/?x=1");
-  const moved = await routePreview(request("/?lang=en"), (url) =>
-    new Response(null, { status: 302, headers: { Location: "/en/" } }));
-  assert.equal(moved.headers.get("location"), "/en/");
+  assert.equal((await routePreview(request("/tools/?x=1"), reject)).headers.get("location"), "/?x=1");
   assert.equal((await routePreview(request("/tools/"), reject)).headers.get("location"), "/");
 });
 
 test("unavailable paths never fall through to live services", async () => {
-  for (const path of ["/blockplanish/", "/pptxish/", "/hwpxish/", "/pptx/%2Felsewhere", "/tools/_unknown/", "/tools/qr/%2fother", "/_shared/unknown.js"]) {
+  for (const path of ["/pptxish/", "/hwpxish/", "/pptx/%2Felsewhere", "/tools/_unknown/", "/tools/qr/%2fother", "/_shared/unknown.js"]) {
     assert.equal((await routePreview(request(path), reject)).status, 404);
   }
   assert.equal((await routePreview(new Request("https://subproject.kr/pptx/"), reject)).status, 404);
@@ -34,9 +31,9 @@ test("unavailable paths never fall through to live services", async () => {
 });
 
 test("canonical path keeps the query on the common hostname", async () => {
-  const response = await routePreview(request("/pptx?lang=en&arg=1&arg=2"), reject);
+  const response = await routePreview(request("/pptx?arg=1&arg=2"), reject);
   assert.equal(response.status, 308);
-  assert.equal(response.headers.get("location"), "/pptx/?lang=en&arg=1&arg=2");
+  assert.equal(response.headers.get("location"), "/pptx/?arg=1&arg=2");
 });
 
 test("HWPX runtime uses only the named preview", async () => {
@@ -82,8 +79,8 @@ test("failed previews fail closed and HEAD has no body", async () => {
 });
 
 test("Uthabiti uses only its public develop Preview and keeps the mounted URL", async () => {
-  const r = await routePreview(request("/uthabiti/?lang=en"), (url, init) => {
-    assert.equal(url.href, "https://develop-dwam-uthabiti.subproject.workers.dev/uthabiti/?lang=en");
+  const r = await routePreview(request("/uthabiti/?x=1"), (url, init) => {
+    assert.equal(url.href, "https://develop-dwam-uthabiti.subproject.workers.dev/uthabiti/?x=1");
     assert.equal(init.method, "GET");
     return new Response("Uthabiti");
   });
@@ -92,19 +89,14 @@ test("Uthabiti uses only its public develop Preview and keeps the mounted URL", 
 });
 
 
-test("aggregate tools and BlockPlan remain under their own mounts", async () => {
-  for (const path of ["/tools/wakeup/sw.js", "/tools/simple-light/?lang=en", "/tools/videoready/", "/tools/qr/?lang=en", "/tools/qr/encoder.js", "/tools/future-tool/", "/tools/future-tool/assets/script.js?build=1"]) {
+test("aggregate tools remain under their own mounts", async () => {
+  for (const path of ["/tools/wakeup/sw.js", "/tools/simple-light/?x=1", "/tools/videoready/", "/tools/qr/?x=1", "/tools/qr/encoder.js", "/tools/future-tool/", "/tools/future-tool/assets/script.js?build=1"]) {
     const result = await routePreview(request(path), (url) => {
       assert.equal(url.href, "https://develop-pwns-subproject-tools.subproject.workers.dev" + path);
       return new Response("tool");
     });
     assert.equal(await result.text(), "tool");
   }
-  const result = await routePreview(request("/blockplan/topdesign"), (url) => {
-    assert.equal(url.href, "https://develop-nick-blockplan.subproject.workers.dev/blockplan/topdesign");
-    return new Response("topdesign");
-  });
-  assert.equal(await result.text(), "topdesign");
 });
 
 
@@ -132,8 +124,8 @@ test("only the exact TrackTXT resolver forwards bounded anonymous JSON POST", as
 
 test("new aggregate paths canonicalize without an edit and never fall back to production", async () => {
   const target = "https://develop-pwns-subproject-tools.subproject.workers.dev";
-  const slashless = await routePreview(request("/tools/future-tool?lang=en"), reject);
-  assert.equal(slashless.headers.get("location"), "/tools/future-tool/?lang=en");
+  const slashless = await routePreview(request("/tools/future-tool?x=1"), reject);
+  assert.equal(slashless.headers.get("location"), "/tools/future-tool/?x=1");
   let calls = 0;
   const unknown = await routePreview(request("/tools/unknown-tool/"), (url) => {
     calls++; assert.equal(url.href, target + "/tools/unknown-tool/");

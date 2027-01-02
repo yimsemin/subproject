@@ -7,7 +7,6 @@
 | `/`, `/en/`, `/_shared/*`, `/subproject/*` | `subproject` | `subproject` |
 | 등록된 `/tools/<slug>/` (TrackTXT 제외) | `subproject-tools` | `subproject-tools` |
 | `/tools/tracktxt/`와 하위 API | `tracktxt` | `subproject-tracktxt` |
-| `/blockplan/` | `blockplan` | `blockplan` |
 | `/estipdf/` | `estiPDF` | `estipdf` |
 | `/uthabiti/` | `uthabiti` | `uthabiti` |
 | `/hwpx` · `/hwpx/` | `_finalhwpx` | `finalhwpx` |
@@ -69,9 +68,9 @@ npm exec --yes --package wrangler@4.171.0 -- wrangler dev --local --ip 127.0.0.1
 
 정적 파일을 중심으로 배포하는 독립 제품은 [공용 배포 도구](../.github/actions/static-worker-release/package.mjs)를 씁니다. 배포 대상 선택, 패키지 검사, 미리보기 게시, 원본 대조, 정식 전환과 실패 시 복구를 이 도구가 맡습니다. 각 저장소에는 앱 고유의 설정만 두고 배포 절차를 복사하지 않습니다.
 
-- 각 저장소는 `scripts/release.config.mjs`를 두고 `select`, `package`, `publish` 단계에 `config`로 전달합니다. 항목은 도구의 주석을 따릅니다. `blockplan`의 설정만 아직 공용 배포 도구의 앱 목록에 있습니다.
+- 각 저장소는 `scripts/release.config.mjs`를 두고 `select`, `package`, `publish` 단계에 `config`로 전달합니다. 항목은 도구의 주석을 따릅니다.
 - 저장소의 워크플로는 `yimsemin/subproject/.github/actions/static-worker-release@main`을 지정해 항상 최신 도구를 씁니다. `main`에 병합한 도구 변경은 다음 배포부터 모든 저장소에 적용되므로, 병합하기 전에 각 앱의 빌드로 확인합니다.
-- 패키지를 만들 때 [앱 공통 기준](app-standard.md)의 공용 코드 버전, 보안 헤더, 언어 화면, 검색 정보를 검사합니다. `blockplan`에는 아직 적용하지 않습니다.
+- 패키지를 만들 때 [앱 공통 기준](app-standard.md)의 공용 코드 버전, 보안 헤더, 언어 화면, 검색 정보를 검사합니다.
 - Wrangler 버전은 액션이 정합니다. 워크플로는 배포 자격 증명이 없는 단계에서 `mode: wrangler`를 먼저 실행합니다. 다른 배포 스크립트를 쓰는 저장소는 `mode: shared`로 공용 코드 버전만 확인합니다.
 - 게시할 때 패키지의 모든 파일을 원본과 대조합니다. 하나라도 다르면 정식판으로 전환하지 않습니다.
 - 앱을 바꾼 `main` 푸시의 검사가 실패한 뒤 테스트만 고쳐 다시 푸시하면 자동 배포 대상에서 빠집니다. 이때는 `main`에서 CI를 수동 실행합니다.
@@ -97,7 +96,7 @@ FinalPPTX와 FinalHWPX처럼 소스 파일을 그대로 배포하는 앱에는 �
 | --- | --- |
 | 홈페이지 | 한국어·영어 화면과 공용 정적 파일이 검증한 버전과 일치하고, 미리보기 갱신이 정식판을 바꾸지 않는지 |
 | FinalPPTX, FinalHWPX | 파일을 열어 정보를 표시하고, 정리한 파일을 내려받는지 |
-| EstiPDF, Uthabiti, BlockPlan | EstiPDF는 PDF 출력, Uthabiti는 예시 계산, BlockPlan은 샘플 가져오기·내보내기 |
+| EstiPDF, Uthabiti | EstiPDF는 PDF 출력, Uthabiti는 예시 계산 |
 | TrackTXT | 인증정보 없이 공개 예제로 API가 응답하고, 캐시 격리와 요청 제한이 유지되는지 |
 | 통합 도구 | 각 도구의 진입과 이전 탭·새 탭. 현재 운영 버전에 대응하는 VideoReady 자산이 빠지면 활성화하지 않습니다. |
 
@@ -113,18 +112,9 @@ FinalPPTX와 FinalHWPX처럼 소스 파일을 그대로 배포하는 앱에는 �
 
 | 대상 | 허용 범위 |
 | --- | --- |
-| AI 학습용 로봇 | 홈(`/`, `/en/`, 예전 링크 `/?lang=…`), `/tools/` 아래, `robots.txt`와 `sitemap.xml` |
+| AI 학습용 로봇 | 홈(`/`, `/en/`), `/tools/` 아래, `robots.txt`와 `sitemap.xml` |
 | 검색 로봇, 사용자 요청으로 읽는 로봇 | 전체 |
 
 학습용 로봇 목록은 각 업체의 공식 크롤러 문서와 [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt)로 확인합니다. 검색용·사용자 요청용 로봇은 넣지 않습니다. `__usage_ai-training`은 로봇 이름이 아니라 학습 이용 의사를 밝히는 [공용 토큰](https://developers.google.com/search/blog/2026/10/ai-training-control)입니다.
 
 `robots.txt`는 요청일 뿐 접근을 막지 않으며 Cloudflare 설정과 함께 맞춰야 합니다. AI 봇 정책이 학습용 로봇을 차단하면 허용 경로도 403이 되고, 관리형 `robots.txt`가 켜져 있으면 Cloudflare 규칙이 이 파일 앞에 붙습니다. 허용 범위 밖의 차단은 WAF 사용자 규칙이 맡습니다. 로봇 목록이나 허용 범위를 바꾸면 WAF 규칙도 함께 바꿉니다.
-
-## 기존 서브도메인
-
-예전 서브도메인 여덟 개는 전용 Worker `subproject-legacy-redirects`([코드](../deploy/legacy-redirects/worker.mjs))가 처리합니다. 호스트마다 프록시된 A 레코드와 Worker 라우트를 Cloudflare에서만 관리하고, Wrangler 설정에는 넣지 않습니다.
-
-- **공개 화면:** 2027-01-01 00:00 KST 전까지 등록된 GET·HEAD 경로를 쿼리와 함께 새 주소로 307 연결합니다. 그 뒤에는 라우트를 제거할 때까지 410을 반환합니다. 등록되지 않은 경로는 404입니다.
-- **TrackTXT의 기존 API와 안내 문서:** 새 API를 안내하는 410을 반환합니다.
-- 기존 서브도메인의 브라우저 저장 데이터는 새 주소로 이동하지 않습니다.
-- 코드를 바꾸면 `node --test deploy/legacy-redirects/worker.test.mjs`를 실행합니다. 문제가 생기면 해당 호스트의 연결만 되돌립니다.

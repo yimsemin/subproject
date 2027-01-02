@@ -70,12 +70,9 @@ test("the shared response headers are added, and a package for other settings is
   }
 });
 
-test("an outdated shared version stops a preview but only warns on a production release", () => {
-  assert.match(checkShared("1.2.0", "1.2.0", "preview"), /latest version/);
-  for (const installed of ["1.1.0", undefined]) {
-    assert.throws(() => checkShared(installed, "1.2.0", "preview"), /tar\.gz\/v1\.2\.0/);
-    assert.match(checkShared(installed, "1.2.0", "production"), /^::warning::/);
-  }
+test("an outdated shared version only warns", () => {
+  assert.match(checkShared("1.2.0", "1.2.0"), /latest version/);
+  for (const installed of ["1.1.0", undefined]) assert.match(checkShared(installed, "1.2.0"), /^::warning::.*tar\.gz\/v1\.2\.0/);
 });
 
 test("a multilingual app is published only with every shared language page", (t) => {
@@ -235,7 +232,7 @@ test("a repository-owned config adds Worker sources, files, and channel settings
     repository: "yimsemin/sample", worker: "sample", mount: "/tools/sample/", preview: "https://develop-sample.subproject.workers.dev",
     sources: ["worker/index.js"], wrangler: { main: "worker/index.js" }, assets: { binding: "ASSETS" },
     runtime: [/^worker\//], configFile: "scripts/release.config.mjs", forbidden: [/admin/], required: [/^font\.woff2$/],
-    languages: ["ko"], queries: ["?lang=en"],
+    languages: ["ko"], queries: ["?tool=setup"],
     channels: { preview: { wrangler: { main: "worker/index.js", vars: { CHANNEL: "develop" } } } },
   };
   const env = (repo) => ({ GITHUB_EVENT_NAME: "push", GITHUB_REF: "refs/heads/main", GITHUB_REPOSITORY: repo });
@@ -256,7 +253,7 @@ test("a repository-owned config adds Worker sources, files, and channel settings
   } });
   const sha = "d".repeat(40);
   const probes = pack(join(root, "out"), "dist", target, sha);
-  assert.deepEqual([...probes.keys()].sort(), ["", "?lang=en", ...files, "ko/", "og-image.png",
+  assert.deepEqual([...probes.keys()].sort(), ["", "?tool=setup", ...files, "ko/", "og-image.png",
     "subproject/language.js", "subproject/preferences.css", "subproject/preferences.js"].map((p) => target.mount + p).sort());
   const rejects = (file, error, content) => {
     write("out/" + file, content);
