@@ -79,7 +79,7 @@ assert.equal(tools.headers.get("location"), "/?x=one&x=two");
 assert.equal(tools.headers.get("cache-control"), "no-store");
 console.log("OK /tools → /");
 
-for (const path of ["/pptx", "/hwpx", "/estipdf", "/uthabiti"]) {
+for (const path of ["/pptx", "/hwpx", "/estipdf", "/uthabiti", "/workload-balance"]) {
   const query = "?tag=1&tag=2";
   for (const method of ["GET", "HEAD"]) {
     const response = await get(path + query, method);
