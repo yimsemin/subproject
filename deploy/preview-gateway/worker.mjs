@@ -5,8 +5,8 @@ const routes = [
   { path: "/hwpx/", upstream: "https://develop-keir-finalhwpx.subproject.workers.dev" },
   { path: "/pptx/", upstream: "https://develop-finalpptx.subproject.workers.dev" },
   { path: "/uthabiti/", upstream: "https://develop-dwam-uthabiti.subproject.workers.dev" },
-  { path: "/blockplan/", upstream: "https://develop-nick-blockplan.subproject.workers.dev" },
   { path: "/estipdf/", upstream: "https://develop-wade-estipdf.subproject.workers.dev" },
+  { path: "/workload-balance/", upstream: "https://develop-dabs-workload-balance.subproject.workers.dev" },
   { path: "/tools/tracktxt/", upstream: "https://develop-hagg-subproject-tracktxt.subproject.workers.dev" },
 ];
 const aggregateTools = "https://develop-pwns-subproject-tools.subproject.workers.dev";
@@ -19,8 +19,7 @@ function mountFor(pathname) {
 const rootFiles = new Set([
   "/", "/en/", "/404.html", "/favicon.png", "/style.css", "/filter.js", "/hero.webp",
   "/cat-and-mouse.webp", "/logo-dark.png", "/logo-light.png", "/og.png", "/og-image.png", "/og-image-en.png", "/profile.jpg",
-  "/_shared/launcher/embed-v2.js", "/_shared/launcher/tools-v1.json",
-  "/_shared/launcher/v1.css", "/_shared/launcher/v1.js",
+  "/_shared/launcher/embed-v2.js",
   "/_shared/launcher/v2.css", "/_shared/launcher/v2.js",
   "/subproject/language.js", "/subproject/preferences.js", "/subproject/preferences.css",
 ]);
@@ -94,12 +93,7 @@ export async function routePreview(request, fetchPreview = fetch) {
     return reply("Method not allowed", 405, { Allow: "GET, HEAD" });
   }
   if (englishAliases.has(url.pathname)) return reply(null, 308, { Location: "/en/" + url.search });
-  if (url.pathname === "/tools" || url.pathname === "/tools/") {
-    const languages = url.searchParams.getAll("lang");
-    if (languages.length !== 1 || languages[0] !== "en") return reply(null, 302, { Location: "/" + url.search });
-    url.searchParams.delete("lang");
-    return reply(null, 302, { Location: "/en/" + url.search });
-  }
+  if (url.pathname === "/tools" || url.pathname === "/tools/") return reply(null, 302, { Location: "/" + url.search });
 
   const mount = mountFor(url.pathname);
   const match = mount ?? (rootFiles.has(url.pathname) ? { path: null, upstream: homepage } : null);

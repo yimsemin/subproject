@@ -14,28 +14,14 @@ const env = {
 
 const englishHome = () => readFile("dist-worker/assets/en/index.html", "utf8");
 
-test("old ?lang=en links move to /en/ and keep other query parameters", async () => {
-  for (const method of ["GET", "HEAD"]) {
-    const response = worker.fetch(request("/?lang=en&tag=1&tag=2", method), env);
-    assert.equal(response.status, 302);
-    assert.equal(response.headers.get("Location"), "/en/?tag=1&tag=2");
-    assert.equal(response.headers.get("Cache-Control"), "no-store");
-  }
-  for (const path of ["/", "/?lang=ko", "/?lang=en&lang=ko", "/?lang=EN", "/en/", "/robots.txt?lang=en"]) {
-    assert.equal(worker.fetch(request(path), env).headers.get("Test-Asset-URL"), `${origin}${path}`);
-  }
-  assert.equal(worker.fetch(request("/?lang=en", "POST"), env).headers.get("Test-Asset-URL"), `${origin}/?lang=en`);
-  assert.match(await englishHome(), /<html lang="en">/);
-});
-
 test("only exact mount roots get a temporary slash-preserving redirect", async () => {
   const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
-  for (const path of ["/pptx", "/hwpx", "/blockplan", "/estipdf", "/uthabiti"]) {
+  for (const path of ["/pptx", "/hwpx", "/estipdf", "/uthabiti", "/workload-balance"]) {
     assert.ok(config.assets.run_worker_first.includes(path), "Asset routing must invoke the Worker for " + path);
     for (const method of ["GET", "HEAD"]) {
-      const response = worker.fetch(request(`${path}?lang=en&x=1&x=2`, method), env);
+      const response = worker.fetch(request(`${path}?x=1&x=2`, method), env);
       assert.equal(response.status, 307);
-      assert.equal(response.headers.get("Location"), `${path}/?lang=en&x=1&x=2`);
+      assert.equal(response.headers.get("Location"), `${path}/?x=1&x=2`);
       assert.equal(response.headers.get("Cache-Control"), "no-store");
     }
     for (const adjacent of [`${path}/`, `${path}-next`, `${path}/app.js`]) {
@@ -60,7 +46,6 @@ test("portfolio links pass English only to opted-in bilingual tools", async () =
     ko.delete(link);
   }
   assert.deepEqual(en, ko, "all other project links must remain unchanged");
-  assert.ok(!(await englishHome()).includes("?lang="), "links use language addresses");
 });
 
 const trainingAgents = `
@@ -90,10 +75,10 @@ function allowed(robots, agent, path) {
 test("training crawlers may read only the home page and /tools/", async () => {
   const robots = await readFile("dist-worker/assets/robots.txt", "utf8");
   for (const agent of trainingAgents) {
-    for (const path of ["/", "/en/", "/?lang=en", "/tools/", "/tools/wakeup/", "/robots.txt", "/sitemap.xml", "/tools/sitemap.xml"]) {
+    for (const path of ["/", "/en/", "/tools/", "/tools/wakeup/", "/robots.txt", "/sitemap.xml", "/tools/sitemap.xml"]) {
       assert.equal(allowed(robots, agent, path), true, `${agent} ${path}`);
     }
-    for (const path of ["/pptx/", "/blockplan/", "/estipdf/", "/estipdf/ai-guide.md", "/uthabiti/", "/en/not-a-page/", "/tools", "/style.css", "/?utm_source=x"]) {
+    for (const path of ["/pptx/", "/estipdf/", "/estipdf/ai-guide.md", "/uthabiti/", "/en/not-a-page/", "/tools", "/style.css", "/?utm_source=x"]) {
       assert.equal(allowed(robots, agent, path), false, `${agent} ${path}`);
     }
   }
@@ -110,7 +95,6 @@ test("only training crawlers are restricted, and both sitemaps are listed", asyn
     ...trainingAgents.map((agent) => `User-agent: ${agent}`),
     "Allow: /$",
     "Allow: /en/$",
-    "Allow: /?lang=",
     "Allow: /tools/",
     "Allow: /robots.txt",
     "Allow: /sitemap.xml",
@@ -128,16 +112,16 @@ test("only training crawlers are restricted, and both sitemaps are listed", asyn
 test("the sitemap lists the home page and published apps outside /tools/", async () => {
   const xml = await readFile("dist-worker/assets/sitemap.xml", "utf8");
   const addresses = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].slice(origin.length));
-  assert.deepEqual(addresses.sort(), ["/", "/en/", "/estipdf/", "/hwpx/", "/hwpx/en/", "/pptx/", "/pptx/en/", "/uthabiti/", "/uthabiti/en/"]);
+  assert.deepEqual(addresses.sort(), ["/", "/en/", "/estipdf/", "/hwpx/", "/hwpx/en/", "/pptx/", "/pptx/en/", "/uthabiti/", "/uthabiti/en/", "/workload-balance/"]);
   assert(xml.includes(`hreflang="en" href="${origin}/pptx/en/"`));
   assert(!xml.includes(`href="${origin}/estipdf/`), "a page in one language has no alternates");
 });
 
 test("the old bare tools index goes home, not the individual mounts", () => {
   for (const method of ["GET", "HEAD"]) {
-    const response = worker.fetch(request("/tools?lang=en&tag=a&tag=b", method), env);
+    const response = worker.fetch(request("/tools?tag=a&tag=b", method), env);
     assert.equal(response.status, 302);
-    assert.equal(response.headers.get("Location"), "/en/?tag=a&tag=b");
+    assert.equal(response.headers.get("Location"), "/?tag=a&tag=b");
     assert.equal(response.headers.get("Cache-Control"), "no-store");
   }
   const app = "/tools/wakeup/";

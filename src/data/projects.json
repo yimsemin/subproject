@@ -185,6 +185,21 @@
     }
   },
   {
+    "id": "workload-balance",
+    "name": "업무저울",
+    "nameEn": "Workload Balance",
+    "category": "work",
+    "status": "available",
+    "visibility": "public",
+    "listed": true,
+    "url": "https://subproject.kr/workload-balance/",
+    "repo": "https://github.com/yimsemin/workload-balance",
+    "summary": {
+      "ko": "업무 난이도와 조건에 맞춰 사람별 부담이 고른 배정표를 만듭니다",
+      "en": "Builds balanced assignments from task difficulty and constraints"
+    }
+  },
+  {
     "id": "hwpilot",
     "name": "hwpilot",
     "category": "work",

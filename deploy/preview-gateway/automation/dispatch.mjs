@@ -9,7 +9,6 @@ const targets = Object.freeze({
   "yimsemin/subproject-tools": "subproject-tools",
   "yimsemin/tracktxt": "subproject-tracktxt",
   "yimsemin/_finalpptx": "finalpptx",
-  "yimsemin/blockplan": "blockplan",
   "yimsemin/estipdf": "estipdf",
   "yimsemin/uthabiti": "uthabiti",
 });
